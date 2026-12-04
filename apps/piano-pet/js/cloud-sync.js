@@ -88,7 +88,7 @@ function applyRemoteState(cloudData) {
 }
 
 // ローカルに引き継ぐ価値のあるデータがあるか（初回クラウド移行の判定用）。
-function hasLocalData(s) {
+export function hasLocalData(s) {
   return s.sessions.length > 0 || s.badges.length > 0 || s.inventory.length > 0
     || s.pet.coins > 0 || s.pet.xp > 0 || s.pet.level > 1;
 }

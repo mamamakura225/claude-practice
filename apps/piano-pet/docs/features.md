@@ -830,7 +830,7 @@
 | ピアノの レッスンび（#393） | → [レッスン日](#レッスン日393) |
 | ねこスタンプちょう（#409） | → [ねこスタンプちょう](#ねこスタンプちょう409) |
 | がめんの あかるさ（#151） | じどう / あかるい / よる |
-| クラウドの ばしょ（#233） | 「🔒 あんぜんな ばしょに うつす」／他端末は「🔗 この コードに つなぐ」／全端末の合流後に「🧹 ふるい ばしょを からにする」（→ [data-model.md](./data-model.md#7-がぞくコードdoc-id-の推測不能化233-段階1)） |
+| クラウドの ばしょ（#233 #449） | 「🔒 あんぜんな ばしょに うつす」／他端末は「🔗 この コードに つなぐ」／全端末の合流後に「🧹 ふるい ばしょを からにする」。いまのアカウント名を出し、未移行なら「うつさずに コードを いれてね」の案内、データのある端末でつなぐときはアカウント名つきの確認（→ [data-model.md](./data-model.md#7-がぞくコードdoc-id-の推測不能化233-段階1)） |
 | データを ほぞん（#140） | `piano-pet-backup-YYYY-MM-DD.json` をダウンロード |
 | データを よみこむ（#140） | ファイル選択 → `parseBackup()` で検証 → 上書き確認 → 復元。検証NGはひらがなで理由を出す |
 | ひとつ まえの データに もどす（#398） | 読み込み・初期化の直前に退避したデータへ戻す。退避の素性（`:meta`）が今のアカウントとがぞくコードに一致するときだけ出す。確認文に退避の日時と「そのあとに つけた きろくは きえます」。戻すときも退避するので行き来できる |
@@ -1061,7 +1061,7 @@
 | レッスン日 | #393 | [レッスン日](#レッスン日393) | `game.js`・`storage.js`・`lesson-settings.js` | `game`・`storage` | `lesson`・`day-rollover` |
 | せってい・親ゲート | #166 #182 #238 #401 | [せってい](#せってい親ゲートの内側) | `settings.js`・`app.js`（目標・レッスン日・テーマ）・`account.js` | `account` | `settings`・`daily-goal`・`history-settings` |
 | バックアップ／復元・初期化 | #140 #183 #381 #384 #398 | [data-model.md 8章](./data-model.md#8-バックアップ復元初期化) | `backup.js`・`settings.js`・`cloud-sync.js`（上書きの送信） | `backup` | `backup`・`undo` |
-| がぞくコード | #233 | [data-model.md 7章](./data-model.md#7-がぞくコードdoc-id-の推測不能化233-段階1) | `account.js`・`cloud.js`・`cloud-sync.js`・`settings.js` | `account` | `cloud-code` |
+| がぞくコード | #233 #449 | [data-model.md 7章](./data-model.md#7-がぞくコードdoc-id-の推測不能化233-段階1) | `account.js`・`cloud.js`・`cloud-sync.js`・`settings.js` | `account` | `cloud-code` |
 | 状態の正規化・移行 | #272 #311 #428 | [data-model.md 4・5章](./data-model.md#4-正規化と型の矯正) | `storage.js` | `storage` | — |
 | クラウド同期・マージ | #142 #242 #313 #358 #362 #374 #378 #381 | [data-model.md 6章](./data-model.md#6-クラウド同期) | `cloud-sync.js`・`storage.js`・`cloud.js`・`cloud-queue.js`・`shop.js`（`spentTotal`） | `storage`・`cloud-queue`・`shop` | `cloud-sync` |
 | エスケープ（XSS 対策） | #274 #312 | [requirements.md 受容しているリスク](./requirements.md#受容しているリスク258) | `html.js` | `html`・`cat`・`history-view` | `record`・`dressup` |

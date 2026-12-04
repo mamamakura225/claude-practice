@@ -8,7 +8,7 @@ import {
   getAccounts, getActiveAccountId, setActiveAccount,
   getCloudDocId, setCloudDocId, generateCloudDocId, isValidCloudDocId, legacyCloudDocIdFor,
 } from './account.js';
-import { getCloud, withinLimit, pushForOverwrite, stopCloudForOverwrite } from './cloud-sync.js';
+import { getCloud, withinLimit, pushForOverwrite, stopCloudForOverwrite, hasLocalData } from './cloud-sync.js';
 import {
   makeGateProblem, exportState, backupFilename, readStash, parseBackup, importErrorMessage,
   stashBeforeOverwrite as stashState,
@@ -136,6 +136,8 @@ function showCloudStatus(msg, isError) {
   el.classList.toggle('settings-menu__note--error', !!isError);
 }
 
+const activeAccountName = () => getAccounts().find((a) => a.id === getActiveAccountId())?.name ?? '';
+
 // 親ゲート内のクラウド保存先セクションの表示を現在値に合わせる。
 function renderCloudSection() {
   const code = getCloudDocId(getActiveAccountId());
@@ -144,6 +146,7 @@ function renderCloudSection() {
   if (notEl) notEl.hidden = !!code;
   if (yesEl) yesEl.hidden = !code;
   setText('cloudCodeValue', code ?? '—');
+  setText('cloudAccountName', activeAccountName());   // コードはアカウント単位（#449）
   const status = document.getElementById('cloudStatus');
   if (status) status.hidden = true;
 }
@@ -168,11 +171,33 @@ async function migrateCloudDoc() {
   window.location.reload();   // cloud.js の購読 doc を貼り直す
 }
 
+// 合流で union される中身（mergeCloudInitial）がこちらにあるか。墓標・スタンプ・レッスン日だけでも
+// 相手の記録を消したり混ぜたりするので、初回 push 判定の hasLocalData より広く見る（#449）
+const hasMergeableData = (s) => hasLocalData(s) || s.deletedDates.length > 0 || s.pet.lessonDates.length > 0
+  || s.pet.lessonRemoved.length > 0 || s.pet.stampBook.card != null || s.pet.stampBook.pressed.length > 0
+  || s.pet.stampBook.done.length > 0;
+
+// 別アカウントのまま入れた取り違えを止める確認文（#449）。null＝確認しない（既定アカウントの新しい端末）
+function joinConfirmText() {
+  const name = activeAccountName();
+  if (hasMergeableData(state)) {
+    const n = state.sessions.length;
+    return `いまの アカウントは「${name}」です。\n`
+      + `この たんまつの「${name}」の データ${n ? `（きろく ${n}にちぶん など）` : ''}が、コードの さきの データと まざります。あとから わけられません。\n`
+      + 'おなじ アカウントの データなら、そのまま つないで だいじょうぶ。ちがう アカウントの コードなら、さきに アカウントを きりかえてね。\n'
+      + 'つなぎますか？';
+  }
+  if (getActiveAccountId() !== 'data') return `「${name}」に この コードを つなぎます。いい？`;
+  return null;
+}
+
 // 他端末で発行されたコードに合流する。ローカルデータは消さず、次回同期で union マージされる。
 function joinCloudDoc() {
   const input = document.getElementById('cloudCodeInput');
   const code = String(input?.value ?? '').trim();
   if (!isValidCloudDocId(code)) { showCloudStatus('コードの かたちが ちがうみたい。', true); return; }
+  const ask = code === getCloudDocId(getActiveAccountId()) ? null : joinConfirmText();
+  if (ask && !window.confirm(ask)) return;
   if (!setCloudDocId(getActiveAccountId(), code)) { showCloudStatus('コードを ほぞんできませんでした。', true); return; }
   window.location.reload();
 }
@@ -206,7 +231,11 @@ function handleImportFile(file) {
       showImportStatus(importErrorMessage(res.reason), true);
       return;
     }
-    if (!window.confirm('いまの データは きえて、ファイルの データに なります。よろしいですか？')) return;
+    // コード入りのファイルは保存先も付け替える。別アカウントで読み込む取り違えに気づけるよう名前を出す（#449）
+    const moves = res.cloudDocId && res.cloudDocId !== getCloudDocId(getActiveAccountId());
+    if (!window.confirm(`いまの アカウント「${activeAccountName()}」の データは きえて、ファイルの データに なります。`
+      + (moves ? '\nクラウドの ばしょも この ファイルの コードに かわります。' : '')
+      + '\nよろしいですか？')) return;
     // バックアップに がぞくコード（#233）が入っていれば、同じクラウド保存先へ合流させる。
     applyImportedState(res.state, res.cloudDocId);
   };
