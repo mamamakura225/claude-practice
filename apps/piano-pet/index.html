@@ -16,8 +16,8 @@
       if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/style.css?v=8a9e9fbc">
-  <link rel="stylesheet" href="css/cat.css?v=8a9e9fbc">
+  <link rel="stylesheet" href="css/style.css?v=3e587b49">
+  <link rel="stylesheet" href="css/cat.css?v=3e587b49">
   <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -491,12 +491,15 @@
           <h2 class="settings-panel__title">クラウドの ばしょ（がぞくコード）</h2>
           <p class="settings-menu__desc" id="cloudCodeDesc">クラウドの ほぞんばしょを、あてられない ランダムな コードに うつして まもります。うつしたあと、ほかの たんまつでは この コードを いれると おなじ データを つかえます。</p>
 
+          <p class="settings-menu__desc">いまの アカウント：<strong id="cloudAccountName">—</strong>（コードは アカウントごとに べつです）</p>
+
           <div id="cloudNotMigrated">
+            <p class="settings-menu__note" id="cloudLegacyNote">まだ ふるい ばしょを つかっています。ほかの たんまつで もう コードを つかっているなら「うつす」は おさずに、したの らんに その コードを いれてね（うつすと べつの ばしょが できて、どうき しなくなります）。</p>
             <button type="button" class="settings-btn settings-btn--block" id="cloudMigrateBtn">🔒 あんぜんな ばしょに うつす</button>
           </div>
 
           <div id="cloudMigrated" hidden>
-            <p class="settings-menu__desc">いまの がぞくコード（ほかの たんまつで いれてね）</p>
+            <p class="settings-menu__desc">いまの がぞくコード（ほかの たんまつでも おなじ アカウントを えらんでから いれてね）</p>
             <code class="cloud-code" id="cloudCodeValue">—</code>
             <button type="button" class="settings-btn settings-btn--block settings-btn--ghost" id="cloudCopyBtn">📋 コードを コピー</button>
             <button type="button" class="settings-btn settings-btn--block settings-btn--ghost" id="cloudClearLegacyBtn">🧹 ふるい ばしょを からにする</button>
@@ -552,6 +555,6 @@
 
   </div>
 
-  <script type="module" src="js/app.js?v=8a9e9fbc"></script>
+  <script type="module" src="js/app.js?v=3e587b49"></script>
 </body>
 </html>
