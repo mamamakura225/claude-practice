@@ -327,6 +327,7 @@
 | なかよし ごほうび | 8段の一覧（🔒/💝）は `<details>` で畳む（#399） |
 | 320px（#396） | ボタンを次の行の右へ送る |
 | 使ったコイン | 装備品は `spentCoins`、えさは `pet.foodSpent`（→ [data-model.md](./data-model.md#所持コインの導出)） |
+| 補填コイン | `pet.coinGrant` を獲得総額に足す。画面からは変えない（→ [data-model.md](./data-model.md#所持コインの導出)） |
 
 **設計判断**
 

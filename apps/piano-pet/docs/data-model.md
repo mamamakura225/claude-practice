@@ -98,6 +98,7 @@
 | `itemLayout` | object | `{}` | 装着・置物の自由配置 `{ [id]: { x_pct, y_pct, scale?, layer? } }`（#168 #205 #226 #270）。.cat 正方枠の%、`scale` は絶対値、`layer` は `'front'`/`'back'`。キーが無ければ既定 |
 | `affinity` | number | `0` | なかよし度（えさやりで上がる） |
 | `foodSpent` | number | `0` | えさに使ったコインの総額 |
+| `coinGrant` | number | `0` | 記録の外で足したコイン（補填）。0 以上。アプリの画面からは変えない（[下記](#所持コインの導出)） |
 | `dailyGoal` | number | `10` | 1日の目標回数（#238）。5〜20（`clampDailyGoal`）。達成ボーナスの閾値（`GOAL_BONUS_THRESHOLD=10`）とは別 |
 | `catStyle` | string | `'tora'` | 猫スタイル（#66）：`tora`/`shiro`/`russianblue`。未知値は `normalizeStyle` が tora に戻す |
 | `childName` | string | `''` | こどもの名前（#121）。12文字まで（`normalizeChildName`）。**analytics に送らない** |
@@ -108,9 +109,15 @@
 
 #### 所持コインの導出
 
-- `coins = Math.max(0, 獲得総額 − spent)`。`recomputeState` が毎回この式で出し直す
+- `coins = Math.max(0, 獲得総額 + coinGrant − spent)`。`recomputeState` が毎回この式で出し直す
 - `spent` ＝ `spentCoins`（所持アイテムの**現行価格**の合計）＋ `foodSpent`。[shop.js](../js/shop.js) `spentTotal` が計算して渡す（単体テストあり・#325）
 - 価格を変えると既存ユーザーの残高が動く（→ [features.md の #250](./features.md#購入とコイン)）
+- `coinGrant`：記録から導出できないコインを足すための値。運用者が doc に直接入れる
+
+> **設計判断（coinGrant・2026-12-19）**: テスト用アカウントの合流（2026-12-04）で、テストで買った持ち物が娘のデータに残った。どれがテストの購入か見分けられないので持ち物は消さず残した結果、`spent`（3,413）が獲得総額（2,231）を上回った。式が `max(0, …)` なので、その後に稼いだコイン（12/5〜12/19 で200）は赤字の穴埋めに吸われ、残高が0のまま貯まらなかった。
+> - 採用：獲得総額に足す `coinGrant` を新設し、1,382（赤字 1,182 ＋ 吸われた 200）を入れて、残高を 12/5 以降の記録どおり 200 にする。以後の練習はそのまま残高に乗る
+> - 不採用：持ち物からテスト由来を外す（見分けられず、子の手持ちが消える）／`pet.coins` を直接書く（`recomputeState` が毎回出し直すので消える）／`foodSpent` を減らす（えさの消費額という意味が壊れ、max マージで他端末の値に戻される）
+> - マージは `foodSpent` と同じ **max**。足し引きは増やす向きにしか効かない。旧版の端末も `pet` の未知キーを `normalizeState` の展開で保持するので、送信で消えない（旧版の画面では反映されないだけ）
 
 #### stampBook（#409）
 
@@ -272,7 +279,7 @@
 | `inventory` | **union** | 所有は増える一方 |
 | `pet.equippedItems` / `pet.placedItems` | union のうち、マージ後の `inventory` にあるものだけ（#226） | 持っていない装備・配置を残さない |
 | `pet.itemLayout` | **union**（クラウドを土台にローカルで上書き・#242） | 他端末で置いた置物が既定位置へ戻らないように |
-| `pet.affinity` / `pet.foodSpent` | **max** | sessions から導出できない累積値 |
+| `pet.affinity` / `pet.foodSpent` / `pet.coinGrant` | **max** | sessions から導出できない累積値 |
 | `pet.lessonDates` / `pet.lessonRemoved` | 「登録の union − 墓標の union」／墓標は union（`mergeLessonDates`・#393） | 解除した登録が他端末から戻らないように |
 | `pet.stampBook`（#409） | `done` は `id` で union、`pressed` は union。`card` は相手側で `done` なら捨て、両側にあれば `id` の新しい方、同じ `id` ならローカル | 押した・あげた は取り消さない操作。終わったカードを戻すと同じごほうびを二度もらう |
 | 上記以外の `pet`（`name`/`dailyGoal`/`catStyle`/`childName`/`childAvatar`）・`settings` | **ローカル** | — |
