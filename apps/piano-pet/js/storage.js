@@ -23,6 +23,7 @@ const DEFAULTS = {
     itemLayout: {},        // { itemId: { x_pct, y_pct, scale?, layer? } }（#168/#205/#226/#270）
     affinity: 0,
     foodSpent: 0,
+    coinGrant: 0,          // 記録の外で足したコイン（補填）。recomputeState が獲得総額に足す
     dailyGoal: 10,         // 表示上の目標だけに効く。達成ボーナスの閾値とは別（#238）
     catStyle: 'tora',      // #66。未知値は表示側が tora に戻す
     childName: '',         // こどものプロフィール（#121）
@@ -211,6 +212,7 @@ export function normalizeState(saved) {
       coins: asNumber(pet.coins),
       affinity: Math.max(0, asNumber(pet.affinity)),
       foodSpent: Math.max(0, asNumber(pet.foodSpent)),   // 負だと再計算でコインが増える
+      coinGrant: Math.max(0, asNumber(pet.coinGrant)),
       equippedItems: asArray(pet.equippedItems),
       placedItems: asArray(pet.placedItems),
       itemLayout: normalizeItemLayout(pet.itemLayout),
@@ -300,7 +302,7 @@ export function mergeSessionsKeepLarger(localSessions, cloudSessions, deletedDat
 //   - sessions: mergeSessionsKeepLarger（keep-larger）
 //   - inventory: 重複 ID を除いた union（所有は単調増加）
 //   - equippedItems: 両端末の union のうちマージ後 inventory に含まれるものだけ
-//   - pet.affinity / pet.foodSpent: sessions から導出されない累積値なので max
+//   - pet.affinity / pet.foodSpent / pet.coinGrant: sessions から導出されない累積値なので max
 // pet.coins/xp/level・streak・badges は sessions から導出されるため、呼び出し側で
 // recomputeState を通して再計算する（このモジュールは game ロジックに依存しない）。
 export function mergeCloudInitial(local, cloud) {
@@ -333,6 +335,7 @@ export function mergeCloudInitial(local, cloud) {
       stampBook: mergeStampBook(l.pet.stampBook, c.pet.stampBook),
       affinity: Math.max(l.pet.affinity, c.pet.affinity),
       foodSpent: Math.max(l.pet.foodSpent, c.pet.foodSpent),
+      coinGrant: Math.max(l.pet.coinGrant, c.pet.coinGrant),
     },
   });
 }

@@ -18,7 +18,7 @@ import {
 describe('normalizeState', () => {
   it('空入力で DEFAULTS を返す', () => {
     const s = normalizeState();
-    expect(s.pet).toEqual({ name: 'きーちゃん', level: 1, xp: 0, coins: 0, equippedItems: [], placedItems: [], itemLayout: {}, affinity: 0, foodSpent: 0, dailyGoal: 10, catStyle: 'tora', childName: '', childAvatar: 'chick', lessonDates: [], lessonRemoved: [], stampBook: { card: null, pressed: [], done: [] } });
+    expect(s.pet).toEqual({ name: 'きーちゃん', level: 1, xp: 0, coins: 0, equippedItems: [], placedItems: [], itemLayout: {}, affinity: 0, foodSpent: 0, coinGrant: 0, dailyGoal: 10, catStyle: 'tora', childName: '', childAvatar: 'chick', lessonDates: [], lessonRemoved: [], stampBook: { card: null, pressed: [], done: [] } });
     expect(s.inventory).toEqual([]);
     expect(s.streak).toEqual({ current: 0, best: 0, lastPracticeDate: null, freezes: 0 });
     expect(s.badges).toEqual([]);
@@ -384,6 +384,14 @@ describe('mergeCloudInitial', () => {
     const m = mergeCloudInitial(local, cloud);
     expect(m.pet.affinity).toBe(8);
     expect(m.pet.foodSpent).toBe(55);
+  });
+
+  it('coinGrant は max を採り、負や不正値は 0 にする', () => {
+    const local = normalizeState({ pet: { coinGrant: 0 } });
+    expect(mergeCloudInitial(local, { pet: { coinGrant: 1382 } }).pet.coinGrant).toBe(1382);
+    expect(mergeCloudInitial(normalizeState({ pet: { coinGrant: 1382 } }), { pet: {} }).pet.coinGrant).toBe(1382);
+    expect(normalizeState({ pet: { coinGrant: -5 } }).pet.coinGrant).toBe(0);
+    expect(normalizeState({ pet: { coinGrant: 'x' } }).pet.coinGrant).toBe(0);
   });
 
   // #319: 端末Aで削除 → 端末B（古いコピー）を開いても復活しない

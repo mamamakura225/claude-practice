@@ -454,6 +454,13 @@ describe('recomputeState', () => {
     expect(recomputeState(live, 50).pet.coins).toBe(0);
   });
 
+  it('pet.coinGrant を獲得総額に足すので、使いすぎの赤字を埋めると以後のコインが貯まる', () => {
+    const live = buildHistory(['2026-05-22'], [12]); // 獲得 17 コイン
+    expect(recomputeState(live, 50).pet.coins).toBe(0);   // 赤字 33 に吸われる
+    const granted = { ...live, pet: { ...live.pet, coinGrant: 40 } };
+    expect(recomputeState(granted, 50).pet.coins).toBe(7);
+  });
+
   it('資格を失ったバッジは剥がれる', () => {
     const live = buildHistory(['2026-05-22'], [3]);
     expect(live.badges).toContain('first_practice');

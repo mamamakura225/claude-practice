@@ -377,7 +377,8 @@ export function recomputeState(state, spent = 0, today = todayStr()) {
       ...state.pet,
       xp: totalXp,
       level: calcLevel(totalXp),
-      coins: Math.max(0, earned - spent),
+      // coinGrant: 記録の外で足したコイン（データ混入の補填など）。獲得総額に足す
+      coins: Math.max(0, earned + (state.pet?.coinGrant ?? 0) - spent),
     },
     streak,
     sessions: recomputed,
