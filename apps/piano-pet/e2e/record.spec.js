@@ -20,6 +20,30 @@ test.describe('練習記録', () => {
     await expect(item.locator('.song-collection__count')).toHaveText('5かい');
   });
 
+  // 「きろくする」が下ナビの下に隠れてスクロールが要らないこと（#453）。scrollIntoView は固定ナビの下に置くので使わない
+  test('スタンプを押した直後、スクロールなしで「きろくする」が下ナビに隠れず押せる（#453）', async ({ page }) => {
+    await gotoHome(page);
+    await page.click('#goRecordBtn');
+    await expect(page.locator('#view-record')).toBeVisible();
+    await addSong(page, 'きらきらぼし');
+    for (let i = 0; i < 3; i += 1) await page.click('#stampCard');
+
+    const hit = await page.evaluate(() => {
+      const btn = document.getElementById('recordSubmitBtn');
+      const r = btn.getBoundingClientRect();
+      const x = r.left + r.width / 2;
+      const y = r.top + r.height / 2;
+      const el = document.elementFromPoint(x, y);
+      return { inViewport: r.top >= 0 && r.bottom <= window.innerHeight, covered: !el || !btn.contains(el), bottom: r.bottom, vh: window.innerHeight };
+    });
+    expect(hit.inViewport, JSON.stringify(hit)).toBe(true);
+    expect(hit.covered, JSON.stringify(hit)).toBe(false);
+
+    await page.click('#recordSubmitBtn');
+    await expect(page.locator('#view-home')).toBeVisible();
+    await expect(page.locator('#statCoins')).toHaveText('3');
+  });
+
   test('まとめモードで曲×回数を入力して記録できる', async ({ page }) => {
     await gotoHome(page);
     await page.click('#goRecordBtn');

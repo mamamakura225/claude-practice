@@ -88,7 +88,7 @@
 
 ## 練習記録
 
-> Issue: #117 #123 #164 #186 #252 #260 #273 #398 #399 ｜ 実装: [record-form.js](../js/record-form.js)（純粋ロジック）・[record-screen.js](../js/record-screen.js)（画面・下書き・送信） ｜ テスト: tests/record-form.test.js・tests/game.test.js・e2e/record.spec.js・e2e/record-date.spec.js・e2e/day-rollover.spec.js
+> Issue: #117 #123 #164 #186 #252 #260 #273 #398 #399 #453 ｜ 実装: [record-form.js](../js/record-form.js)（純粋ロジック）・[record-screen.js](../js/record-screen.js)（画面・下書き・送信） ｜ テスト: tests/record-form.test.js・tests/game.test.js・e2e/record.spec.js・e2e/record-date.spec.js・e2e/day-rollover.spec.js
 
 ### モードの切り替え
 
@@ -118,8 +118,11 @@
 ### 記録の確定（両モード共通）
 
 - 合計0回は記録できない（`isValidSession`）
+- 「きろくする」は高さ720px以上の画面で下ナビの上に固定し、スタンプを押したあとスクロールなしで押せる。末尾までスクロールすると通常の位置に戻り、下の `#recordError` も見える（#453）
 - コイン・XP・連続日数・バッジを反映 → ホームへ移動 → 猫の演出 → ポップアップ（→ [記録後のごほうび演出](#記録後のごほうび演出)）
 - 何も増えていない（同じ内容の再送信・回数を減らした修正）ときは祝わず「✏️ きろくを なおしたよ」（#396）
+
+> **設計判断（#453）**：ホームの「きろくする」の固定（#399）と同じ規則を再利用した。日付欄を縮める案は、縮めても約115pxのうち約45pxしか詰められず足りないので固定を採った。720px未満では固定しない（スタンプカードの最後のマスに被って押し間違えるため。375x667 で54px重なる。ホームの600pxはカードが無いので足りるが、こちらはカードが背高）。「ひとつ もどす」は固定しない
 
 ### 日付と、同日・過去日の扱い
 
