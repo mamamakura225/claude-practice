@@ -1295,6 +1295,37 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
   transform: scale(0.96);
 }
 
+/* たたんだカード（#454）：付いた印だけ見せ、評価・なおす・けすは ひらいたときだけ */
+.history-card__marks {
+  margin-top: 6px;
+  font-size: 1.1rem;
+  line-height: 1;
+  display: flex;
+  gap: 6px;
+}
+
+.history-card__more {
+  margin-top: 8px;
+}
+
+.history-card__toggle {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  padding: 7px 14px;
+  border-radius: 999px;
+  background: var(--pink-soft);
+  color: var(--pink-ink);
+  font-size: 0.78rem;
+  font-weight: 700;
+  cursor: pointer;
+  list-style: none;
+}
+
+.history-card__toggle::-webkit-details-marker {
+  display: none;
+}
+
 
 .history-empty {
   text-align: center;

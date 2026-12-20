@@ -11,6 +11,7 @@ describe('historyCardMarkup', () => {
     expect(html).toContain('&lt;img');
     expect(html).toContain('data-date="2026-09-02"');
     expect(html.match(/data-action=/g)).toHaveLength(2 + 3 + 3);   // なおす・けす＋はなまる3＋テンポ3
+    expect(html).toContain('<details class="history-card__more">');   // 操作はたたんで、ひらいたときだけ（#454）
     expect(html).toContain(formatDateJa('2026-09-02'));
   });
 
@@ -18,6 +19,18 @@ describe('historyCardMarkup', () => {
     const html = historyCardMarkup(session);
     expect(html).toMatch(/praise-stamp praise-stamp--on"[^>]*data-id="jouzu"/);
     expect(html).not.toContain('tempo-stamp--on');
+  });
+});
+
+describe('historyCardMarkup のたたみ（#454）', () => {
+  const base = { date: '2026-09-02', totalCount: 3, songs: [{ name: 'A', count: 3 }] };
+
+  it('付いた印だけをたたんだ要約に出し、無ければ要約行ごと出さない', () => {
+    expect(historyCardMarkup(base)).not.toContain('history-card__marks');
+    const html = historyCardMarkup({ ...base, praise: 'hanamaru', tempo: 'fast' });
+    const summary = html.match(/<div class="history-card__marks">(.*?)<\/div>/)[1];
+    expect(summary.match(/aria-label=/g)).toHaveLength(2);
+    expect(html.indexOf('history-card__marks')).toBeLessThan(html.indexOf('<details'));
   });
 });
 

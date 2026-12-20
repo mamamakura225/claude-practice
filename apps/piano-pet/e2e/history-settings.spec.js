@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, gotoHome, openSettings, closeSettings } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, gotoHome, openSettings, closeSettings, openHistoryCard } from './helpers.js';
 
 // きろく画面と設定画面の整理（#401）・練習カレンダー（#236）。
 async function boot(page, { sessions = [], pet = {} } = {}) {
@@ -52,8 +52,10 @@ test.describe('きろく画面の整理（#401）', () => {
     const sessions = Array.from({ length: 10 }, (_, i) => session(i + 1));
     await boot(page, { sessions });
     await page.goto('/#/history');
-    const edit = page.locator('[data-action="edit-session"]').nth(6);
-    await expect(edit).toBeAttached({ timeout: 10000 });
+    const card = page.locator('.history-card').nth(6);
+    await expect(card).toBeAttached({ timeout: 10000 });
+    await openHistoryCard(card);
+    const edit = card.locator('[data-action="edit-session"]');
     await edit.scrollIntoViewIfNeeded();
     const y = await page.evaluate(() => window.scrollY);
     expect(y).toBeGreaterThan(0);
@@ -83,6 +85,7 @@ test.describe('きろく画面の整理（#401）', () => {
     const sessions = Array.from({ length: 20 }, (_, i) => session(i + 1));
     await boot(page, { sessions });
     await page.goto('/#/history');
+    await openHistoryCard(page.locator('.history-card').nth(2));
     await page.locator('[data-action="edit-session"]').nth(2).click();
     await expect(page.locator('#view-record')).toBeVisible();
     await page.fill('#recordDate', ymd(40));   // 表示範囲（直近14件）の外へ

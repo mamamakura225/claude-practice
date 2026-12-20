@@ -293,6 +293,7 @@ function renderReviewCard() {
 
 const HISTORY_PAGE = 14;
 let historyShown = HISTORY_PAGE;
+const openCards = new Set();   // 次の描画でひらいておくカードの日付（カレンダーからの移動用・#454）
 
 async function renderHistory() {
   await loadHistory();
@@ -315,10 +316,15 @@ async function renderHistory() {
     const shown = state.sessions.filter((s) => s.date !== pendingDelete?.date)
       .sort((a, b) => b.date.localeCompare(a.date));
     const rest = shown.length - historyShown;
+    // 組み直しでひらいていたカードが閉じないよう、日付を覚えて戻す（#454）
+    const opened = new Set([...listEl.querySelectorAll('.history-card__more[open]')].map((d) => d.closest('.history-card').dataset.date));
+    for (const d of openCards) opened.add(d);
+    openCards.clear();
     listEl.innerHTML = shown.length
       ? shown.slice(0, historyShown).map(historyMod.historyCardMarkup).join('')
         + (rest > 0 ? `<button type="button" class="settings-btn settings-btn--ghost settings-btn--block" data-action="more-history">もっと みる（あと ${rest}けん）</button>` : '')
       : '<p class="history-empty">まだ きろくが ないよ。<br>れんしゅうを きろくしてね！</p>';
+    for (const d of opened) listEl.querySelector(`.history-card[data-date="${d}"] .history-card__more`)?.setAttribute('open', '');
   }
 }
 
@@ -613,7 +619,7 @@ document.getElementById('historyList')?.addEventListener('click', (e) => {
     historyShown += HISTORY_PAGE;
     // innerHTML の組み直しで body に落ちるフォーカスを、足した先頭の記録へ移す
     const list = e.currentTarget;
-    renderHistory().then(() => list.children[from]?.querySelector('button')?.focus());
+    renderHistory().then(() => list.children[from]?.querySelector('.history-card__toggle')?.focus());
   }
 });
 
@@ -621,6 +627,7 @@ document.getElementById('historyList')?.addEventListener('click', (e) => {
 async function jumpToRecord(date) {
   const order = state.sessions.map((x) => x.date).sort().reverse();
   historyShown = Math.max(historyShown, order.indexOf(date) + 1);
+  openCards.add(date);
   await renderHistory();
   const card = document.querySelector(`#historyList .history-card[data-date="${date}"]`);
   card?.scrollIntoView({ block: 'center' });

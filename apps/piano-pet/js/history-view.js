@@ -58,6 +58,15 @@ function markRowMarkup(kind, session) {
   return `<div class="${m.row}" role="group" aria-label="${m.label}"><span class="mark-label" aria-hidden="true">${m.heading}</span>${buttons}</div>`;
 }
 
+// たたんだカードに出す、付いている印だけの要約（#454）。何も付いていなければ空
+function marksSummaryMarkup(session) {
+  const items = Object.entries(SESSION_MARKS).map(([kind, m]) => {
+    const p = m.stamps.find((x) => x.id === m.normalize(session[kind]));
+    return p ? `<span role="img" aria-label="${p.label}">${p.emoji}</span>` : '';
+  }).join('');
+  return items ? `<div class="history-card__marks">${items}</div>` : '';
+}
+
 // 操作ボタンの対象は data-date（同日1件が不変条件なので主キーになる・#314）
 export function historyCardMarkup(session) {
   // 同日同曲が複数行に分かれた既存データも1行に合算して表示する（#186）
@@ -71,12 +80,16 @@ export function historyCardMarkup(session) {
       <span class="history-card__total">ごうけい <b>${session.totalCount}</b> かい</span>
     </div>
     <ul class="history-songs">${songs}</ul>
-    ${markRowMarkup('praise', session)}
-    ${markRowMarkup('tempo', session)}
-    <div class="history-card__actions">
-      <button type="button" class="history-action" data-action="edit-session" aria-label="この きろくを なおす">✏️ なおす</button>
-      <button type="button" class="history-action history-action--del" data-action="delete-session" aria-label="この きろくを けす">🗑️ けす</button>
-    </div>
+    ${marksSummaryMarkup(session)}
+    <details class="history-card__more">
+      <summary class="history-card__toggle">✏️ はなまる・なおす</summary>
+      ${markRowMarkup('praise', session)}
+      ${markRowMarkup('tempo', session)}
+      <div class="history-card__actions">
+        <button type="button" class="history-action" data-action="edit-session" aria-label="この きろくを なおす">✏️ なおす</button>
+        <button type="button" class="history-action history-action--del" data-action="delete-session" aria-label="この きろくを けす">🗑️ けす</button>
+      </div>
+    </details>
   </div>`;
 }
 

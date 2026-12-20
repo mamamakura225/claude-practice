@@ -108,3 +108,10 @@ export async function skipCoinPopup(page) {
   await popup.click({ timeout: 3000 }).catch(() => {});
   await expect(popup).toBeHidden();
 }
+
+/** きろくのカードをひらく（なおす・けす・スタンプはひらいたときだけ出る・#454）。すでにひらいていれば何もしない。 */
+export async function openHistoryCard(card) {
+  const more = card.locator('.history-card__more');
+  if (!(await more.evaluate((d) => d.open))) await card.locator('.history-card__toggle').click();
+  await expect(more).toHaveJSProperty('open', true);
+}

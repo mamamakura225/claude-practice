@@ -1,10 +1,11 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, openSettings, importJson, backupOf, record, skipCoinPopup } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, openSettings, importJson, backupOf, record, skipCoinPopup, openHistoryCard } from './helpers.js';
 
 // 誤操作の取り消し（#398）：買う前の確認・記録の削除・レッスン日・読み込みの前へ戻す。
 const STASH = 'piano-pet-backup-before-restore';
 const cards = (page) => page.locator('.history-card:visible');
 const deleteFirst = async (page) => {
   page.once('dialog', (d) => d.accept());
+  await openHistoryCard(cards(page).first());
   await cards(page).first().locator('[data-action="delete-session"]').click();
   await expect(page.locator('#undoToast')).toBeVisible();
 };
@@ -80,6 +81,7 @@ test.describe('記録の削除（猶予5秒）', () => {
     expect(st.deletedDates).toContain('2026-01-03');
     expect(await page.locator('#historyStreakBest').textContent()).toBe('2');
 
+    await openHistoryCard(page.locator('.history-card[data-date="2026-01-02"]'));
     await page.locator('.history-card[data-date="2026-01-02"] [data-action="edit-session"]').click();   // 押した日の記録が開く
     await expect(page.locator('#recordDate')).toHaveValue('2026-01-02');
     await expect(page.locator('#recordTotal')).toHaveText('3');

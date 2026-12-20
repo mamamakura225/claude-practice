@@ -1,4 +1,4 @@
-import { test, expect, session, makeState, seed, gotoHome, openSettings, solveGate } from './helpers.js';
+import { test, expect, session, makeState, seed, gotoHome, openSettings, solveGate, openHistoryCard } from './helpers.js';
 
 // モーダルの操作・押せる大きさ・コントラスト（#397）。オンボーディングの操作は onboarding.spec.js。
 const focusInside = (page, sel) => page.evaluate((s) => document.querySelector(s).contains(document.activeElement), sel);
@@ -76,6 +76,7 @@ test.describe('モーダルの操作（#397）', () => {
     await expect(page.locator('#recordBackBtn')).toHaveAttribute('aria-label', 'ホームにもどる');
     await expect(page.locator('.nav-btn.active')).toHaveAttribute('aria-current', 'page');
     await page.click('.nav-btn[data-nav="history"]');
+    await openHistoryCard(page.locator('.history-card'));
     await page.locator('[data-action="edit-session"]').click();
     await expect(page.locator('#recordBackBtn')).toHaveAttribute('aria-label', 'きろくにもどる');
     await expect(page.locator('#themeSwitch')).toHaveAttribute('role', 'group');   // 中は aria-pressed のトグル（radio ではない）
@@ -99,7 +100,9 @@ test.describe('押せる大きさとコントラスト（#397）', () => {
     const settingsBox = await page.locator('#settingsToggle').boundingBox();
     expect(Math.round(settingsBox.width)).toBeGreaterThanOrEqual(44);
     await page.goto('/#/history');
-    await expectAtLeast44(page, ['#calPrevBtn', '.history-action', '.praise-stamp', '.tempo-stamp']);
+    await expect(page.locator('.history-card__toggle').first()).toBeVisible({ timeout: 10000 });
+    await openHistoryCard(page.locator('.history-card').first());
+    await expectAtLeast44(page, ['#calPrevBtn', '.history-card__toggle', '.history-action', '.praise-stamp', '.tempo-stamp']);
     await page.goto('/#/shop');
     await expectAtLeast44(page, ['.shop-cat', '#shopList .shop-btn']);
   });
