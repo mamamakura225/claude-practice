@@ -16,8 +16,8 @@
       if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/style.css?v=c4775a39">
-  <link rel="stylesheet" href="css/cat.css?v=c4775a39">
+  <link rel="stylesheet" href="css/style.css?v=c0f75e61">
+  <link rel="stylesheet" href="css/cat.css?v=c0f75e61">
   <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -431,18 +431,9 @@
         </div>
       </div>
 
-      <!-- 親メニュー：ゲート通過後にアカウント切替・目標回数・テーマ・がぞくコード・バックアップ/復元・初期化を表示 -->
+      <!-- 親メニュー：ゲート通過後に目標回数・レッスンび・スタンプ・テーマ・アカウント切替・がぞくコード・バックアップ/復元・初期化を表示（アカウントはがぞくコードと対のため となりに置く・#455） -->
       <div class="settings-panel" id="settingsMenu" hidden>
         <button type="button" class="settings-panel__close" data-action="close-settings" aria-label="とじる">×</button>
-        <!-- アカウント切替（マルチアカウント・#182） -->
-        <section class="settings-account">
-          <h2 class="settings-panel__title">アカウント</h2>
-          <p class="settings-menu__desc">けんしょう用の「テスト用」と じっさいの「娘」を きりかえます。データ（ねこ・アイテム・きろく）は アカウントごとに わかれます。</p>
-          <div id="accountList" class="account-list"></div>
-        </section>
-
-        <hr class="settings-divider">
-
         <!-- きょうの もくひょう 回数（#238） -->
         <section class="settings-goal">
           <h2 class="settings-panel__title">きょうの もくひょう かいすう</h2>
@@ -482,6 +473,15 @@
             <button type="button" class="record-mode__btn" data-theme-choice="light" aria-pressed="false">☀️ あかるい</button>
             <button type="button" class="record-mode__btn" data-theme-choice="dark" aria-pressed="false">🌙 よる</button>
           </div>
+        </section>
+
+        <hr class="settings-divider">
+
+        <!-- アカウント切替（マルチアカウント・#182） -->
+        <section class="settings-account">
+          <h2 class="settings-panel__title">アカウント</h2>
+          <p class="settings-menu__desc">けんしょう用の「テスト用」と じっさいの「娘」を きりかえます。データ（ねこ・アイテム・きろく）は アカウントごとに わかれます。</p>
+          <div id="accountList" class="account-list"></div>
         </section>
 
         <hr class="settings-divider">
@@ -555,6 +555,6 @@
 
   </div>
 
-  <script type="module" src="js/app.js?v=c4775a39"></script>
+  <script type="module" src="js/app.js?v=c0f75e61"></script>
 </body>
 </html>

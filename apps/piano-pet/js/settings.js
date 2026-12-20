@@ -266,6 +266,9 @@ function renderAccountList() {
 document.getElementById('accountList')?.addEventListener('click', (e) => {
   const btn = e.target.closest('.account-switch');
   if (!btn) return;
+  const target = getAccounts().find((a) => a.id === btn.dataset.account)?.name ?? '';
+  // まちがえて きりかえると、がぞくコードなども べつの アカウントに なるので、まず かくにんする（#455）
+  if (!window.confirm(`「${target}」に きりかえます。いまの「${activeAccountName()}」の データは そのまま のこり、${target} の データに かわります。よろしいですか？`)) return;
   if (setActiveAccount(btn.dataset.account)) window.location.reload();
 });
 
