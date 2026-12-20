@@ -1,4 +1,4 @@
-import { test, expect, session, makeState, seed, readLocal, importJson, backupOf, record, ymd, openSettings } from './helpers.js';
+import { test, expect, session, makeState, seed, readLocal, importJson, backupOf, record, ymd, openSettings, openHistoryCard } from './helpers.js';
 
 // クラウド同期の取り込み経路（#142 初回 / #242 復帰時 resync / realtime）。
 // ./js/cloud.js への**リクエストを差し替えて偽モジュールを配り**、app.js の実経路を通す（アプリには手を入れない）。
@@ -195,6 +195,7 @@ test.describe('クラウド同期の取り込み', () => {
 
     // 端末B：きろく一覧で はなまる をタップ → pushCloudDebounced（1.5秒保留）
     await page.click('.nav-btn[data-nav="history"]');
+    await openHistoryCard(page.locator('#historyList .history-card').first());
     await page.locator('#historyList .history-card .praise-stamp').first().click();
 
     // 保留中に端末Aが 01-02 の記録をクラウドへ（realtime で取り込ませる）
@@ -224,8 +225,9 @@ test.describe('クラウド同期の取り込み', () => {
     await waitForSync(page);
 
     await page.click('.nav-btn[data-nav="history"]');
-    await page.locator('#historyList .history-card').filter({ hasText: '9月2日' })
-      .locator('[data-action="edit-session"]').click();
+    const card = page.locator('#historyList .history-card').filter({ hasText: '9月2日' });
+    await openHistoryCard(card);
+    await card.locator('[data-action="edit-session"]').click();
     await expect(page.locator('#recordDate')).toHaveValue('2026-09-02');
 
     // 編集中に同期が入り sessions の並びが変わる（realtime は cloud の順をそのまま採る）
@@ -257,8 +259,9 @@ test.describe('クラウド同期の取り込み', () => {
     await waitForSync(page);
 
     await page.click('.nav-btn[data-nav="history"]');
-    await page.locator('#historyList .history-card').filter({ hasText: '9月2日' })
-      .locator('[data-action="edit-session"]').click();
+    const card = page.locator('#historyList .history-card').filter({ hasText: '9月2日' });
+    await openHistoryCard(card);
+    await card.locator('[data-action="edit-session"]').click();
     await expect(page.locator('#recordDate')).toHaveValue('2026-09-02');
 
     await page.evaluate(() => window.__onRemote({
@@ -293,8 +296,9 @@ test.describe('クラウド同期の取り込み', () => {
     // 端末A：9/01 を削除
     await page.click('.nav-btn[data-nav="history"]');
     page.once('dialog', (d) => d.accept());
-    await page.locator('#historyList .history-card').filter({ hasText: '9月1日' })
-      .locator('[data-action="delete-session"]').click();
+    const card = page.locator('#historyList .history-card').filter({ hasText: '9月1日' });
+    await openHistoryCard(card);
+    await card.locator('[data-action="delete-session"]').click();
     await expect(page.locator('#undoToast')).toBeVisible();
     await page.click('.nav-btn[data-nav="home"]');   // 画面を移ると確定（#398）
     await expect.poll(async () => (await readLocal(page)).sessions.length).toBe(1);
@@ -323,8 +327,9 @@ test.describe('クラウド同期の取り込み', () => {
     await waitForSync(page);
 
     await page.click('.nav-btn[data-nav="history"]');
-    await page.locator('#historyList .history-card').filter({ hasText: '9月2日' })
-      .locator('[data-action="edit-session"]').click();
+    const card = page.locator('#historyList .history-card').filter({ hasText: '9月2日' });
+    await openHistoryCard(card);
+    await card.locator('[data-action="edit-session"]').click();
     await page.fill('#recordDate', '2026-09-01');
     await page.click('#recordSubmitBtn');
     await expect(page.locator('#view-history')).toBeVisible();

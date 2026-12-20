@@ -3,17 +3,17 @@
 //   - コード（html/css/js/manifest）: network-first。取れないときだけキャッシュ
 //   - メディア（画像・音・アイコン・動画）: cache-first。中身が変わると MEDIA_CACHE の名前が変わる
 // 下の4つの定数は gen-sw が生成する（手で直さない）。
-const CODE_CACHE = 'piano-pet-code-8d00e67e';
+const CODE_CACHE = 'piano-pet-code-f62b91b7';
 const MEDIA_CACHE = 'piano-pet-media-3fc607ef';
 
 const APP_SHELL = [
   './',
   './index.html',
-  './css/cat.css?v=8d00e67e',
-  './css/style.css?v=8d00e67e',
+  './css/cat.css?v=f62b91b7',
+  './css/style.css?v=f62b91b7',
   './js/account.js',
   './js/analytics.js',
-  './js/app.js?v=8d00e67e',
+  './js/app.js?v=f62b91b7',
   './js/backup.js',
   './js/badges.js',
   './js/cat-image.js',

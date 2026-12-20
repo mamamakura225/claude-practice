@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, addSong, record, skipCoinPopup } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, addSong, record, skipCoinPopup, openHistoryCard } from './helpers.js';
 
 // 記録フォームの日付欄（#273）。当日の記録画面は当日ぶんから復元する（#186）ので、日付だけ過去日へ
 // 変えたときに当日ぶんを持ち越すと、過去日の記録として二重に計上される。
@@ -75,6 +75,7 @@ test.describe('記録フォームの日付変更', () => {
     await open(page);
     await expect(total(page)).toHaveText('5');   // 当日ぶんの復元（#186）
     await page.click('.nav-btn[data-nav="history"]');
+    await openHistoryCard(page.locator('.history-card'));
     await page.locator('.history-card [data-action="edit-session"]').click();
     await page.fill('#recordDate', ymd(2));
     await page.click('#recordSubmitBtn');

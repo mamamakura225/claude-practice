@@ -1,4 +1,4 @@
-import { test, expect, session, makeState, seed, readLocal, gotoHome } from './helpers.js';
+import { test, expect, session, makeState, seed, readLocal, gotoHome, openHistoryCard } from './helpers.js';
 
 // きろく一覧からの編集・削除・スタンプ付与（#145 はなまる / #239 ようす）。
 // 一覧は日付降順に並べ、操作の対象はカードの data-date で引く。ずれると「別の記録を消す・別の記録に
@@ -23,6 +23,7 @@ test.describe('きろくの編集・削除・スタンプ', () => {
 
   // 消したあと画面を移ると、取り消しの猶予（5秒）を待たずに確定する（#398）
   async function deleteCard(page, card) {
+    await openHistoryCard(card);
     page.once('dialog', (d) => d.accept());
     await card.locator('[data-action="delete-session"]').click();
     await expect(page.locator('#undoToast')).toBeVisible();
@@ -35,6 +36,7 @@ test.describe('きろくの編集・削除・スタンプ', () => {
     await expect(page.locator('#historyList .history-card__day')).toHaveText(['1月3日（土）', '1月2日（金）', '1月1日（木）']);
 
     page.once('dialog', (d) => d.dismiss());   // 確認をやめたら消えない
+    await openHistoryCard(cards(page).first());
     await cards(page).first().locator('[data-action="delete-session"]').click();
     await expect(cards(page)).toHaveCount(3);
     await expect(page.locator('#undoToast')).toBeHidden();
@@ -63,6 +65,7 @@ test.describe('きろくの編集・削除・スタンプ', () => {
   test('編集すると対象の記録だけが更新され、コインが再計算される', async ({ page }) => {
     await gotoHome(page);
     await openHistory(page);
+    await openHistoryCard(cards(page).nth(1));
     await cards(page).nth(1).locator('[data-action="edit-session"]').click();   // 2026-01-02
     await expect(page.locator('#recordDate')).toHaveValue('2026-01-02');
     await expect(page.locator('#recordTotal')).toHaveText('3');
@@ -82,6 +85,7 @@ test.describe('きろくの編集・削除・スタンプ', () => {
     await gotoHome(page);
     await openHistory(page);
     const middle = cards(page).nth(1);   // 2026-01-02
+    await openHistoryCard(middle);
     const praise = middle.locator('.praise-stamp').first();
     const tempo = middle.locator('.tempo-stamp').last();
     const byDate = async () => Object.fromEntries((await readLocal(page)).sessions.map((s) => [s.date, s]));
