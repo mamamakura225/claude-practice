@@ -1,6 +1,7 @@
 {
   "type": "module",
   "scripts": {
+    "gate": "npm run gen-sw:check && npm run gen-config:check && npm run perf-budget:check && npm test && npm run build && npm run test:e2e",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "build": "node scripts/build.mjs",

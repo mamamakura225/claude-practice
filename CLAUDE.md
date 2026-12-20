@@ -13,6 +13,7 @@
 ## 2. 主要実行コマンド
 
 ```bash
+npm run gate          # CI と同じ順の全ゲート（同期チェック3種 → test → build → test:e2e）
 npm test              # Vitest単体テスト (apps/*/tests 対象)
 npm run test:e2e      # Playwright E2E (自動サーバー起動・project でアプリ/ブラウザを振り分け)
 npm run build         # 最小化した配信物 dist/ を作る（E2E_DIST=1 npm run test:e2e で dist を検証）
