@@ -2333,6 +2333,15 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
     z-index: 5;
   }
 }
+/* きろく画面の「きろくする」も下ナビの上に固定する（#453）。スタンプを押したあとスクロールせずに押せる。末尾までスクロールすると通常の位置に収まり、下の #recordError も見える。
+   スタンプカードの方が背が高く、固定ボタンの上端が最後のマス（約575px）に届く高さ（375x667 で54px重なる）では押し間違えて途中で記録されるので、720px以上に限る */
+@media (min-height: 720px) {
+  .record-form > .btn-record--submit {
+    position: sticky;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
+    z-index: 5;
+  }
+}
 .shop-hint {
   display: flex;
   flex-direction: column;
