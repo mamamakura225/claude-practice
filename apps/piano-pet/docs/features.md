@@ -1,6 +1,6 @@
 # 機能仕様（ピアノペット）
 
-> **画面とふるまい・報酬ロジック・アイテム・運用の正本**。要件は [requirements.md](./requirements.md)、スキーマ・同期・マージ規則は [data-model.md](./data-model.md)、書き方と更新ルールは [README.md](./README.md)。
+> **画面とふるまい・報酬ロジック・アイテム・運用の正本**。要件は [requirements.md](./requirements.md)、全体の地図は [architecture.md](./architecture.md)、スキーマ・同期・マージ規則は [data-model.md](./data-model.md)、書き方と更新ルールは [README.md](./README.md)。
 
 | 区分 | 節 |
 |---|---|
@@ -1047,6 +1047,7 @@
 
 | 機能 | 主な Issue | 仕様 | 実装（js/） | 単体（tests/） | E2E（e2e/） |
 |---|---|---|---|---|---|
+| app.js の分割・状態共有 | #439 #440 #441 #442 | [app.js の分け方](#appjs-の分け方439) | `state.js`・`settings.js`・`popups.js`・`record-screen.js`・`cloud-sync.js` | —（挙動を変えない分割。各機能の行を参照） | — |
 | ナビゲーション | #235 #399 #401 | [画面とナビゲーション](#画面とナビゲーション) | `router.js`・`app.js` | `router` | `navigation` |
 | ホーム・アバター | #121 #167 #396 | [ホーム](#ホーム) | `app.js`・`child-profile.js`・`cat-image.js`（`moodForState`） | `child-profile`・`cat` | `child-avatar`・`navigation` |
 | 初回オンボーディング | #141 #365 | [初回オンボーディング](#初回オンボーディング141) | `onboarding.js`・`onboarding-ui.js` | `onboarding` | `onboarding` |
@@ -1075,6 +1076,6 @@
 | クラウド同期・マージ | #142 #242 #313 #358 #362 #374 #378 #381 | [data-model.md 6章](./data-model.md#6-クラウド同期) | `cloud-sync.js`・`storage.js`・`cloud.js`・`cloud-queue.js`・`shop.js`（`spentTotal`） | `storage`・`cloud-queue`・`shop` | `cloud-sync` |
 | エスケープ（XSS 対策） | #274 #312 | [requirements.md 受容しているリスク](./requirements.md#受容しているリスク258) | `html.js` | `html`・`cat`・`history-view` | `record`・`dressup` |
 | アクセシビリティ・モーダル・テーマ | #151 #359 #397 #432 | [アクセシビリティ](#アクセシビリティ表示テーマ151) | `dialog.js`・`app.js`・`css/` | — | `a11y-dialogs`・`layout-theme`・`settings`・`uiux-bugs` |
-| 計測・監視（内容を送らない） | — | [requirements.md 4.2](./requirements.md#42-セキュリティとプライバシー) | `analytics.js`・`sentry.js`・`monitoring-config.js`（生成） | — | — |
+| 計測・監視（内容を送らない） | — | [requirements.md 4.2](./requirements.md#42-セキュリティとプライバシー) | `analytics.js`・`sentry.js`・`monitoring-config.js`・`firebase-config.js`（いずれも `gen-config` の生成） | — | — |
 | SW のキャッシュ | #259 #289 #303 #317 #318 | [Service Worker](#service-worker-のキャッシュ戦略) | `sw.js`（生成）・`scripts/gen-sw.mjs` | `assets` | `sw-clip-cache` |
 | アセット列挙・予算・最小化 | #275 #284 #324 #430 | [パフォーマンス予算](#アセット総量とパフォーマンス予算) | `scripts/piano-pet-assets.mjs`・`scripts/perf-budget.mjs`・`scripts/minify.mjs`・`scripts/build.mjs` | `assets` | — |
