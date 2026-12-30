@@ -24,7 +24,7 @@
 
 ## ホーム
 
-> Issue: #121 #167 #187 #396 #399 #432 #463 ｜ 実装: [app.js](../js/app.js)・[home-view.js](../js/home-view.js)（遅延）・[cat-image.js](../js/cat-image.js)・[child-profile.js](../js/child-profile.js) ｜ テスト: tests/home.test.js・tests/child-profile.test.js・tests/cat.test.js・e2e/home.spec.js・e2e/child-avatar.spec.js・e2e/navigation.spec.js
+> Issue: #121 #167 #187 #396 #399 #432 #463 #465 ｜ 実装: [app.js](../js/app.js)・[home-view.js](../js/home-view.js)（遅延）・[cat-image.js](../js/cat-image.js)・[child-profile.js](../js/child-profile.js) ｜ テスト: tests/home.test.js・tests/child-profile.test.js・tests/cat.test.js・e2e/home.spec.js・e2e/child-avatar.spec.js・e2e/navigation.spec.js
 
 **仕様**（上から）
 
@@ -43,13 +43,21 @@
 - 連続・おやすみけんは [きろく](#きろく記録履歴) の上部に出す
 - **つぎの おたのしみ**（`pickTreat`）
   1. 押せるスタンプがある・カードがうまった → スタンプ画面（強調。文言は [ねこスタンプちょう](#ねこスタンプちょう409)）
-  2. いちばん近いバッジ「〈絵〉 バッジまで あと N」＋名前 → バッジ画面（バッジの「もうすぐ！」の先頭＝`soonBadges`）
-  3. バッジの目標が無ければ、スタンプの進捗 → スタンプ画面
-  4. どれも無ければ出さない。読み込みに失敗しても出さない。場所は常に確保する
+  2. [♡ ほしいもの](#-ほしい465) → ショップのその品が見える位置（「ぜんぶ」で開く）
+
+     | 状態 | 表示 |
+     |---|---|
+     | コインが足りない | 「♡ 〈名前〉 まで あと N コイン」 |
+     | 足りている | 「♡ 〈名前〉 が かえるよ！」（強調） |
+     | なかよしLv未到達 | 「♡ 〈名前〉」＋「なかよしLv N で あえる」 |
+
+  3. いちばん近いバッジ「〈絵〉 バッジまで あと N」＋名前 → バッジ画面（バッジの「もうすぐ！」の先頭＝`soonBadges`）
+  4. バッジの目標が無ければ、スタンプの進捗 → スタンプ画面
+  5. どれも無ければ出さない。読み込みに失敗しても出さない。場所は常に確保する
 - **おかえり**：最後の記録日から3日以上の空白がある（バッジ `okaeri` と同じ境界・`isAway`）と、猫の上に「まってたよ！ 1かい きかせて」。記録なし・先の日付の記録があるときは出さない。戻った記録の演出は [記録後のごほうび演出](#記録後のごほうび演出)
-- 記録ボタンを固定しないのは、高さ 600px 未満と きせかえ中（`.is-dressup`）。きせかえ・しゃしん・まえ／うしろパネルに重なるため
+- 記録ボタンを固定しないのは、高さ 600px 未満と きせかえ中（`.is-dressup`）。きせかえ・しゃしん・持ち物のタイルに重なるため
 - 下ナビは `z-index: 10`（猫の重ね順 2〜6 より上、ポップアップ 50〜 より下）。横向きで猫がタブを覆って押せなかった（#432）
-- 高さ 600px 以上では（きせかえ中を除き）猫を画面の高さ（`svh`＝URL バーの出入りで変わらない）に合わせて縮め（下限200px）、412×740 でスクロールなしに収める。320×568 は縦にスクロールする
+- 高さ 600px 以上では猫を画面の高さ（`svh`＝URL バーの出入りで変わらない）に合わせて縮め（下限200px、きせかえ中は180px）、412×740 でスクロールなしに収める。320×568 は縦にスクロールする
 - 幅が狭いときは名前を省略記号で縮め、右端の 🔊/⚙️ を押し出さない（#396）
 
 **設計判断**
@@ -384,7 +392,36 @@
 
 ## ショップ
 
-> Issue: #124 #126 #250 #294 #299 #326 #347 #360 #396 #399 #421 ｜ 実装: [shop.js](../js/shop.js)・[feed.js](../js/feed.js)・[app.js](../js/app.js) ｜ テスト: tests/shop.test.js・tests/feed.test.js・e2e/shop.spec.js
+> Issue: #124 #126 #250 #294 #299 #326 #347 #360 #396 #399 #421 #465 ｜ 実装: [shop.js](../js/shop.js)・[feed.js](../js/feed.js)・[goods-view.js](../js/goods-view.js)（描画・遅延）・[app.js](../js/app.js)（操作） ｜ テスト: tests/shop.test.js・tests/feed.test.js・e2e/shop.spec.js
+
+### おみせの見た目（#465）
+
+**仕様**
+
+| 項目 | 内容 |
+|---|---|
+| 並べ方 | きせかえ アイテムは2列（幅700px以上は4列）。1枚のタイルに 絵・名前・ねだん・状態・ボタン |
+| 絵 | 猫に付くのと同じ画像（`itemImageSrc`。装着は `img/cat/items/`、置物は `img/cat/scene/`）。`loading="lazy"`・幅高さ指定。縦横比を保って枠に収める。読めないときだけ絵文字 |
+| ごはん | 絵文字の行のまま |
+| 描画が読めないとき | 一覧の場所に「よみこめませんでした。アプリを ひらきなおしてね」 |
+
+**設計判断**
+
+- **実物の絵にする**：ショップの絵文字と届く絵が違った（毛糸玉が青→紫）
+- **SW の方針は変えない**：`img/` はプリキャッシュ済みで cache-first（[キャッシュ戦略](#service-worker-のキャッシュ戦略)）。画像は足していない
+
+### ♡ ほしい（#465）
+
+**仕様**
+
+- まだ持っていない品のタイルに ♡（44px・読み上げ「〈名前〉を ほしいものに する」・`aria-pressed`・選ぶと ♥）。なかよしLv未到達の品も選べる
+- 1つだけ。別の品を押すと移り、同じ品をもう一度押すと外れる
+- 保存は `pet.wishItem`（→ [data-model.md](./data-model.md#pet)）。持っている品になったら無いものとして扱い（`wishOf`）、買うと `null` にする
+- コイン・在庫・なかよしの計算には使わない。ホームの表示は [ホーム](#ホーム)
+
+**設計判断**
+
+- **1つだけ**：ホームの「つぎの おたのしみ」に出す目標を1つに保つ
 
 ### 購入とコイン
 
@@ -392,7 +429,7 @@
 
 | 項目 | 内容 |
 |---|---|
-| 買う前の確認（#421） | 「〇〇 を かう？」・アイテムの絵・「🪙 いま → のこり N」・「やめる／かう」。既定のフォーカスは「やめる」。背景・Esc・戻るは買わずに閉じる |
+| 買う前の確認（#421） | 「〇〇 を かう？」・アイテムの実物の絵・「🪙 いま → のこり N」・「やめる／かう」。既定のフォーカスは「やめる」。背景・Esc・戻るは買わずに閉じる |
 | 連打の防止（#396） | 購入から 700ms（`BUY_GUARD_MS`）は、替わった「みにつける／おく」を `disabled` にする |
 | コイン不足（#360） | 「かう」「あげる」の代わりに「あと ○ コイン」で非活性 |
 | 何も買えないとき（#399） | ごはんも解放済みの未所持品も買えないとき、「れんしゅうを きろくすると コインが もらえるよ」と「🎹 きろくする」 |
@@ -597,11 +634,33 @@
 - **再圧縮（#431）**：猫・アイテム・置物の WebP を quality85→75、鳴き声をモノラル VBR、`record_v1` 3本を crf 29 で作り直した（img 4.2→2.6 MiB・sounds 110→52 KiB・video 3.76→3.57 MiB）。2倍拡大で見分けがつかないことを目視。猫の解像度は 1024 のまま（896/768 への縮小は同じ容量で画質が劣る）。他のクリップは縮んでも 3〜6% で世代劣化に見合わず据え置き。スタンプは元から小さいので対象外
 - **アイテム29点の追加（#299）**：新規追加は既存ユーザーのコインに影響しない（#250 の⚠️の対象外）。`bandana` は `cap` と絵文字が重ならないよう 🔺
 
+### 持ち物の着脱（#465）
+
+> 実装: [goods-view.js](../js/goods-view.js) `renderDressup`・[app.js](../js/app.js) `#dressupPanel` ｜ テスト: e2e/dressup.spec.js・e2e/navigation.spec.js
+
+**仕様**
+
+| 項目 | 内容 |
+|---|---|
+| 並び | 猫の下（`#dressupPanel`）に、持っている物を実物の絵のタイルで。見出しは「みに つける もの」「おきもの」。それぞれ横に流す1段（右端のタイルを切って続きを示す） |
+| キーボード | フォーカスしたタイルが段の中に見える位置へ送る |
+| 操作 | タップで着脱（`toggleEquip` / `togglePlace`。同じスロットは付け替え） |
+| 着けている印 | 枠の色と ✓（`aria-pressed`） |
+| 着脱のあと | 編集モード・スクロール位置・段の横の位置・フォーカス・まえ／うしろ の開閉を保つ。はずした物の配置は `cleanItemLayout` が消す |
+| 何も持っていない | 「まだ なにも もっていないよ」と「🛍️ ショップへ」（編集モードを終えてから移る・#399） |
+| 場所 | 編集中は猫の名前を隠して猫を縮め、412×740 で猫・「できた！」・2段が同時に見える |
+| 読み込めないとき | 「よみこめませんでした。アプリを ひらきなおしてね」を出し、編集モードに入らない |
+
+**設計判断**
+
+- **その場で着がえる**：きせかえ画面で着がえられず、ショップへ行く必要があった
+- **横に流す1段**：折り返して並べると、持ち物が増えたときに下のタイルを押すと猫が画面の外に出て、着けた姿が見えない
+
 ### 自由配置（ドラッグ #168・ピンチ #205）
 
 > 実装: [dressup.js](../js/dressup.js)（pointer 追跡）・[cat-image.js](../js/cat-image.js) `itemGroup`/`itemAnchorPct`/`itemAnchorScale` ｜ テスト: tests/cat.test.js・tests/dressup.test.js・e2e/dressup.spec.js
 
-ホームの「👗」（きせかえ）で編集モードに入り、**1本指ドラッグで移動・2本指ピンチで拡縮**する。「✅ できた！」で抜ける。
+ホームの「👗」（きせかえ）で編集モードに入り、**1本指ドラッグで移動・2本指ピンチで拡縮**する。「✅ できた！」で抜ける。編集中の着脱は [持ち物のタイル](#持ち物の着脱465)。
 
 | 項目 | 仕様 |
 |---|---|
@@ -625,9 +684,9 @@
 
 ### まえ／うしろの切り替え（#270）
 
-> 実装: [app.js](../js/app.js) `renderLayerPanel`・[cat-image.js](../js/cat-image.js) `itemLayer` ｜ テスト: tests/cat.test.js・e2e/dressup.spec.js
+> 実装: [goods-view.js](../js/goods-view.js) `layerMarkup`・[app.js](../js/app.js)・[cat-image.js](../js/cat-image.js) `itemLayer` ｜ テスト: tests/cat.test.js・e2e/dressup.spec.js
 
-編集モード中だけ出るパネル（`#layerPanel`）に、付けている装着＋置物が2段に並ぶ。チップをタップすると反対の段へ移り、効果音を鳴らす。何も無いときは案内と「🛍️ ショップへ」（編集モードを終えてから移る・#399）。
+持ち物の下の「まえ／うしろを かえる」（`<details>`・編集を始めるたび閉じている）に、付けている装着＋置物が2段に並ぶ。チップをタップすると反対の段へ移り、効果音を鳴らす。何も付けていなければ出さない。
 
 | 項目 | 仕様 |
 |---|---|
@@ -1053,10 +1112,12 @@
 | `popups.js` | お知らせのポップアップ（`showPopup` 系）・バッジ告知の順番待ち・記録のごほうびの出番待ち・動画モジュールと1枚の先読み（#441 #464）。ホームにいるか・スタンプ画面への移動は呼び出し側が `initRewards` で渡す |
 | `reward-view.js`（遅延） | 記録後の猫の演出（`celebrateRecord`）とごほうびの1枚（#464） |
 | `record-screen.js` | 記録フォーム・スタンプの下書き・まとめモード・送信（`submitRecord`/`finishRecord`）・「なおす」の開始（#442）。曲の色の割り当て（`buildSongColors`）と目標回数（`currentGoal`）はきろく・ホームでも使うので export する。画面の切り替え・きろくの描き直し・保存失敗の有無は `initRecordScreen` で受け取る |
+| `goods-view.js`（遅延） | おみせの一覧・買う確認の絵・きせかえ中の持ち物と まえ／うしろ の HTML（#465）。押したときの処理は app.js |
 | `html.js` | エスケープに加えて `setText`・`downloadBlob`（分けたモジュールが共通で使う DOM の小道具） |
 
 **設計判断**
 
+- **おみせは描画だけを遅延へ（#465）**：操作（購入・えさ・着脱）まで移すと js-lazy が 28.6 KiB になり枠（27）を超える。描画だけなら js-entry 36.6→35.8・js-lazy 24.0→26.6
 - **state は live binding で共有する（#439）**：`export let state` を読む側は常にいまの値を見るので、移したコードの `state.x` をそのまま残せる（`getState()` に書き換えると移動の差分が読めなくなる）。代入は `setState` だけで、取り込んだ側で `state = …` と書くと TypeError になり、書き漏れが黙って古い値を作らない
 - **分けたモジュールは app.js を import しない**：循環 import を作らない。描画や保存など app.js 側の仕事が要るときは、`initLessonSettings({...})` と同じく起動時に関数を受け取る（`startCloudSync({ adopt, settled })`）
 - **クラウドの順序は app.js から持ち込まない（#242）**：休んでいた間のレッスン日の取りこみは、`resyncAndSettle` がクラウドを取り込み終えてから `settled` を呼ぶ。app.js 側は「取りこむ日があるか」だけを見る
@@ -1100,15 +1161,15 @@
 - `total` は **html＋css＋js-entry**（初回ロードで必ず落ちてくる量）
 - 判定は gzip が効くテキスト資産だけ。画像・音声はレポートにだけ出す。`video/` は列挙に含めない（18本・約 3.6 MiB）
 
-**現状（2026-12-30 実測・`npm run perf-budget`）**
+**現状（2026-12-31 実測・`npm run perf-budget`）**
 
 | カテゴリ | 件数 | gzip | 予算 | 残り |
 |---|---:|---:|---:|---:|
 | html（`index.html`＋`manifest.json`） | 2 | 6.4 KiB | 7 KiB | 0.6 |
-| css | 2 | 9.8 KiB | 10 KiB | 0.2 |
-| js-entry（起動をブロック） | 22 | 36.6 KiB | 37 KiB | 0.4 |
-| js-lazy（遅延読込） | 19 | 24.0 KiB | 24 KiB | 0.0 |
-| **total（html＋css＋js-entry）** | — | **52.9 KiB** | **54 KiB** | 1.1 |
+| css | 2 | 10.2 KiB | 11 KiB | 0.8 |
+| js-entry（起動をブロック） | 22 | 35.8 KiB | 37 KiB | 1.2 |
+| js-lazy（遅延読込） | 20 | 26.6 KiB | 27 KiB | 0.4 |
+| **total（html＋css＋js-entry）** | — | **52.4 KiB** | **54 KiB** | 1.6 |
 | icons | 5 | 39.0 KiB | — | 対象外 |
 | img（猫45・装着33・置物12・ねこスタンプ10＋肉球） | 101 | 4173 KiB（raw 4208） | — | 対象外 |
 | sounds | 4 | 103 KiB | — | 対象外 |
@@ -1128,6 +1189,7 @@
 - **js-entry を 36→37（#462）**：50種のカタログと進み具合の表は起動時の判定に要る（34.4→36.6 KiB）。画面は `badge-view.js` に分けて遅延にし、js-lazy も 21→22（実測 21.0 が枠をわずかに超える）
 - **js-lazy 22→23・total 53→54（#463）**：`home-view.js` と、ホームの粒・おたのしみ・おかえりの CSS のぶん
 - **js-lazy 23→24（#464）**：`reward-view.js`（ごほうびの1枚と、js-entry から移した猫の演出）。js-entry は 36.8→36.6 KiB
+- **js-lazy 24→27・css 10→11（#465）**：`goods-view.js`（26.6 KiB）と、おみせ・持ち物のタイルの CSS（10.2 KiB）
 - **予算を上げるときの約束（CLAUDE.md ④）**：まず最小構成を徹底し、それでも超えるときだけ枠を動かす。`CLIPS` の9件をループ生成に畳む案は、パスが grep できなくなるので不採用
 
 ## テストの方針とカバレッジ
@@ -1182,7 +1244,7 @@
 |---|---|---|---|---|---|
 | app.js の分割・状態共有 | #439 #440 #441 #442 | [app.js の分け方](#appjs-の分け方439) | `state.js`・`settings.js`・`popups.js`・`record-screen.js`・`cloud-sync.js` | —（挙動を変えない分割。各機能の行を参照） | — |
 | ナビゲーション | #235 #399 #401 | [画面とナビゲーション](#画面とナビゲーション) | `router.js`・`app.js` | `router` | `navigation` |
-| ホーム・アバター・おかえり | #121 #167 #396 #463 | [ホーム](#ホーム) | `app.js`・`home-view.js`・`game.js`（`isAway`・`goalPaws`）・`child-profile.js`・`cat-image.js`（`moodForState`） | `home`・`child-profile`・`cat` | `home`・`child-avatar`・`navigation` |
+| ホーム・アバター・おかえり | #121 #167 #396 #463 #465 | [ホーム](#ホーム) | `app.js`・`home-view.js`・`game.js`（`isAway`・`goalPaws`）・`child-profile.js`・`cat-image.js`（`moodForState`） | `home`・`child-profile`・`cat` | `home`・`child-avatar`・`navigation` |
 | 初回オンボーディング | #141 #365 | [初回オンボーディング](#初回オンボーディング141) | `onboarding.js`・`onboarding-ui.js` | `onboarding` | `onboarding` |
 | 練習記録 | #117 #123 #164 #186 #260 #273 #428 | [練習記録](#練習記録) | `record-screen.js`・`record-form.js`・`game.js` | `record-form`・`game` | `record`・`record-layout`・`record-date`・`day-rollover` |
 | 曲の色 | #122 #165 #326 | [曲の色](#曲の色122-165) | `song-color.js`・`record-form.js` | `song-color` | — |
@@ -1192,10 +1254,10 @@
 | ポップアップ演出 | #261 #323 #396 #400 | [ポップアップ演出](#ポップアップ演出) | `popups.js` | — | `reward-popup`・`shop` |
 | きろく（履歴） | #144 #145 #236 #239 #360 #401 #407 | [きろく](#きろく記録履歴) | `history.js`・`history-view.js`・`app.js` | `history`・`history-view` | `history-list`・`history-settings`・`record-layout`（カレンダー） |
 | 記録の編集・削除・取り消し | #314 #319 #358 #398 | [きろく](#きろく記録履歴)・[data-model.md](./data-model.md#削除の墓標-deleteddates319) | `app.js`・`record-screen.js`（なおす）・`game.js`・`storage.js` | `game`・`storage` | `history-edit`・`undo` |
-| ショップ（購入・えさやり） | #124 #250 #294 #360 #399 #421 | [ショップ](#ショップ) | `shop.js`・`feed.js`・`cat-video.js` | `shop`・`feed`・`cat-video` | `shop`・`navigation` |
+| ショップ（購入・えさやり・♡ ほしい） | #124 #250 #294 #360 #399 #421 #465 | [ショップ](#ショップ) | `shop.js`・`feed.js`・`goods-view.js`・`app.js`・`cat-video.js` | `shop`・`feed`・`cat-video` | `shop`・`navigation` |
 | なかよしレベル | #124 #216 | [なかよしレベルとご褒美](#なかよしレベルとご褒美124-216) | `feed.js`・`cat-image.js` | `feed`・`cat` | `shop`・`cat-interaction` |
 | きせかえ・置物 | #126 #191 #226 #299 | [きせかえ アイテム](#きせかえ-アイテム装着全33種)・[置物](#置物シーン配置全12種226) | `shop.js`・`cat-image.js` | `shop`・`cat` | `shop`・`dressup` |
-| 自由配置・まえ／うしろ | #168 #205 #214 #215 #270 | [自由配置](#自由配置ドラッグ-168ピンチ-205)・[まえ／うしろ](#まえうしろの切り替え270) | `dressup.js`・`cat-image.js`・`app.js` | `cat`・`dressup` | `dressup`・`navigation` |
+| 持ち物の着脱・自由配置・まえ／うしろ | #168 #205 #214 #215 #270 #465 | [持ち物の着脱](#持ち物の着脱465)・[自由配置](#自由配置ドラッグ-168ピンチ-205)・[まえ／うしろ](#まえうしろの切り替え270) | `dressup.js`・`goods-view.js`・`cat-image.js`・`app.js` | `cat`・`dressup` | `dressup`・`navigation` |
 | 猫スタイル | #66 | [猫スタイルの切り替え](#猫スタイルの切り替え66) | `app.js`・`cat-image.js` | `cat` | `cat-interaction` |
 | 写真モード | #237 | [写真モード](#写真モード237) | `cat-snapshot.js`・`app.js` | — | `photo` |
 | 猫の表示・なでなで | #167 #187 #347 | [猫の表示とインタラクション](#猫の表示とインタラクション) | `cat-image.js`・`sound.js`・`app.js` | `cat`・`sound` | `cat-interaction` |

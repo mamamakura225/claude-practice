@@ -245,6 +245,11 @@ export function itemLayer(id, layout = {}) {
   return (v === 'front' || v === 'back') ? v : defaultItemLayer(id);
 }
 
+// 持ち物の絵（装着は items・置物は scene）
+export function itemImageSrc(id) {
+  return `img/cat/${isSceneItem(id) ? 'scene' : 'items'}/${id}.webp`;
+}
+
 // 1アイテムの <g>。layout に座標があればその %（→viewBox 200系）、無ければ既定位置に置く（#168/#226）。
 // scale は絶対値（#205）：layout に scale があればその値、無ければ基準スケール。
 // 座標を持たず scale / layer だけの形もあるため、位置の有無は x_pct で判定する。
@@ -253,10 +258,10 @@ function itemGroup(id, layout, style) {
   const pos = layout[id];
   const { x_pct, y_pct } = pos?.x_pct != null ? pos : itemAnchorPct(id, style);
   const sc = pos?.scale ?? itemAnchorScale(id, style);
-  const [dir, b] = isSceneItem(id) ? ['scene', SCENE_BOX[id]] : ['items', ITEM_BOX[id]];
+  const b = isSceneItem(id) ? SCENE_BOX[id] : ITEM_BOX[id];
   return `<g class="cat__item" data-item="${id}" data-scale="${n(sc, 3)}" `+
     `transform="translate(${n(x_pct * 2)} ${n(y_pct * 2)}) scale(${n(sc, 3)})">${hitRectMarkup(b, sc)}`+
-    `<image href="img/cat/${dir}/${id}.webp" x="${b.x}" y="${b.y}" `+
+    `<image href="${itemImageSrc(id)}" x="${b.x}" y="${b.y}" `+
     `width="${b.w}" height="${b.h}" preserveAspectRatio="xMidYMid meet" aria-hidden="true"/></g>`;
 }
 

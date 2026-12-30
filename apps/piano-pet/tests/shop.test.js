@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  SHOP_ITEMS,
+  SHOP_ITEMS, wishOf, toggleWish,
   SHOP_CATEGORIES,
   itemsInCategory,
   itemById,
@@ -263,5 +263,26 @@ describe('placeItem / unplaceItem / togglePlace（#226）', () => {
     expect(isPlaced(placed, 'yarnBall')).toBe(true);
     expect(isPlaced(togglePlace(placed, 'yarnBall'), 'yarnBall')).toBe(false);
     expect(togglePlace(owned, 'cushion')).toBe(owned);        // 未所持は無変更
+  });
+});
+
+describe('♡ ほしい（#465）', () => {
+  const st = (pet = {}, inventory = []) => ({ inventory, pet: { coins: 100, affinity: 0, wishItem: null, ...pet } });
+  it('1つだけ。別の品へ移り、同じ品でもう一度だと外れる。コインは動かない', () => {
+    const a = toggleWish(st(), 'ribbon');
+    expect(a.pet).toMatchObject({ wishItem: 'ribbon', coins: 100 });
+    const b = toggleWish(a, 'scarf');   // Lv未到達も選べる
+    expect(b.pet.wishItem).toBe('scarf');
+    expect(toggleWish(b, 'scarf').pet.wishItem).toBeNull();
+  });
+  it('持っている品・知らない id は選べず、持っていれば無いもの扱い', () => {
+    const owned = st({ wishItem: 'ribbon' }, ['ribbon']);
+    expect(wishOf(owned)).toBeNull();
+    expect(toggleWish(owned, 'ribbon')).toBe(owned);
+    expect(toggleWish(st(), 'nope').pet.wishItem).toBeNull();
+  });
+  it('買うと ほしい は消える（ほかの品を買っても残る）', () => {
+    expect(buyItem(st({ wishItem: 'ribbon' }), 'ribbon').pet.wishItem).toBeNull();
+    expect(buyItem(st({ wishItem: 'crown' }), 'ribbon').pet.wishItem).toBe('crown');
   });
 });

@@ -1,5 +1,6 @@
 // ===== LocalStorage CRUD + 状態の正規化／クラウド射影 =====
 import { getActiveAccountId, storageKeyFor } from './account.js';
+import { itemById } from './shop.js';
 
 // 有効アカウントの localStorage キー（マルチアカウント・#182）。アカウントごとに
 // キャッシュを分離するため、固定値ではなく有効アカウントから都度導出する。
@@ -32,6 +33,7 @@ const DEFAULTS = {
     lessonRemoved: [],     // 解除したレッスン日（墓標・#393）
     // ねこスタンプちょう（#409・docs/data-model.md）
     stampBook: { card: null, pressed: [], done: [] },
+    wishItem: null,        // ♡ ほしい の品ID（1つだけ）。持っている品なら無いものとして扱う（shop.js wishOf）
   },
   inventory: [],
   streak: {
@@ -219,6 +221,7 @@ export function normalizeState(saved) {
       lessonDates: normalizeLessonDates(pet.lessonDates),
       lessonRemoved: normalizeLessonDates(pet.lessonRemoved),
       stampBook: normalizeStampBook(pet.stampBook),
+      wishItem: itemById(pet.wishItem)?.id ?? null,
     },
     streak: {
       ...DEFAULTS.streak,
@@ -335,6 +338,8 @@ export function mergeCloudInitial(local, cloud) {
       itemLayout: { ...c.pet.itemLayout, ...l.pet.itemLayout },
       ...mergeLessonDates(l.pet, c.pet),
       stampBook: mergeStampBook(l.pet.stampBook, c.pet.stampBook),
+      // ローカル優先。無い（または もう持っている）ならクラウド
+      wishItem: [l.pet.wishItem, c.pet.wishItem].find((id) => id && !owned.has(id)) ?? null,
       affinity: Math.max(l.pet.affinity, c.pet.affinity),
       foodSpent: Math.max(l.pet.foodSpent, c.pet.foodSpent),
       coinGrant: Math.max(l.pet.coinGrant, c.pet.coinGrant),

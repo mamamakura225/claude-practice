@@ -1,5 +1,5 @@
 import { createRouter, hashFromView, NAV_VIEWS } from './router.js';
-import { escapeHtml, setText, downloadBlob } from './html.js';
+import { setText, downloadBlob } from './html.js';
 import { loadState, saveState, normalizeLessonDates } from './storage.js';
 import { state, setState, recomputed, onCommit } from './state.js';
 import {
@@ -9,25 +9,11 @@ import { queueCloudPush, holdCloudPush, flushCloud, takeUnsentMark, resyncAndSet
 import {
   todayStr, recomputeState, dailyProgress, goalPaws, isAway, mergeSameDaySessions, clampDailyGoal, checkBadges,
 } from './game.js';
-import { catMarkup, moodForState, playReaction, playCelebrate, playHiss, preloadTier, prefetchNextTier, tierFromBond, catImageSrc, CAT_STYLES, normalizeStyle, itemLayer } from './cat-image.js';
+import { catMarkup, moodForState, playReaction, playCelebrate, playHiss, preloadTier, prefetchNextTier, tierFromBond, catImageSrc, CAT_STYLES, normalizeStyle } from './cat-image.js';
 import { songTotals, normalizePraise, normalizeTempo } from './record-form.js';
 import { CHILD_AVATARS, normalizeChildAvatar, avatarEmoji, normalizeChildName } from './child-profile.js';
-import {
-  SHOP_ITEMS,
-  SHOP_CATEGORIES,
-  itemsInCategory,
-  isOwned,
-  isEquipped,
-  isPlaced,
-  canBuy,
-  isUnlocked,
-  buyItem,
-  itemById,
-  toggleEquip,
-  togglePlace,
-  spentTotal,
-} from './shop.js';
-import { FOODS, foodById, canFeed, feedCat, affinity, affinityLevel, affinityRewards, bondCelebrateChance } from './feed.js';
+import { buyItem, itemById, toggleEquip, togglePlace, toggleWish, spentTotal } from './shop.js';
+import { foodById, feedCat, affinity, affinityLevel, bondCelebrateChance } from './feed.js';
 import {
   isSoundOn, toggleSound, playSound, rollCatVoice, playCatVoice, unlockAudio, suspendAudio, resumeAudio,
 } from './sound.js';
@@ -166,7 +152,9 @@ function renderHome() {
   renderTreat();
   renderSoundToggle();
   renderBadgeDot();
-  renderLayerPanel();   // きせかえ編集中だけ中身を描き直す（非表示なら即 return・#270）
+  if (document.getElementById('catStage')?.classList.contains('cat-stage--editing')) {
+    goods?.renderDressup(document.getElementById('dressupPanel'));   // きせかえ編集中だけ中身を描き直す
+  }
 }
 
 // ヘッダ隅のこどもアバター（#121）。home/history の両ヘッダに同じ内容を反映する。
@@ -227,7 +215,11 @@ const loadHome = () => import('./home-view.js');
 function renderTreat() {
   loadHome().then((m) => m.renderTreat(document.getElementById('nextTreat'), state, todayStr())).catch(() => {});
 }
-document.getElementById('nextTreat')?.addEventListener('click', (e) => router.go(e.currentTarget.dataset.go));
+document.getElementById('nextTreat')?.addEventListener('click', (e) => {
+  const { go, item } = e.currentTarget.dataset;
+  shopFocus = item || null;
+  router.go(go);
+});
 
 const petOverlayEl = document.getElementById('petOverlay');
 document.getElementById('petName')?.addEventListener('click', async () => {
@@ -327,107 +319,19 @@ async function renderHistory() {
   }
 }
 
-// ===== ショップ画面 =====
-// コイン不足は「あと ○ コイン」で次の目標として見せる（1かい＝1コイン・#360）
-const shortBtn = (price) => `<button type="button" class="shop-btn shop-btn--locked" disabled>あと ${price - state.pet.coins} コイン</button>`;
-
-function shopCardMarkup(item) {
-  const owned = isOwned(state, item.id);
-  // 置物（#226）は装備でなく「配置(placedItems)」。slotで判定し、ラベルと状態語を切り替える。
-  const scene = item.slot === 'scene';
-  const active = scene ? isPlaced(state, item.id) : isEquipped(state, item.id);
-
-  // 未所持で「なかよしLv」未到達なら、見せるロック（#126）：非表示にせず目標として見せる。
-  const locked = !owned && !isUnlocked(state, item.id);
-
-  // 置物は配置トグル（togglePlace）、装着は装備トグル（toggleEquip）へ振り分ける。
-  const action = scene ? 'place' : 'toggle';
-  const onLabel = scene ? 'おく' : 'みにつける';
-  const offLabel = scene ? 'しまう' : 'はずす';
-
-  let btn;
-  if (locked) {
-    btn = `<button type="button" class="shop-btn shop-btn--locked" disabled>なかよしLv${item.unlockLevel}で あえる</button>`;
-  } else if (!owned) {
-    btn = canBuy(state, item.id)
-      ? `<button type="button" class="shop-btn shop-btn--buy" data-action="buy" data-id="${item.id}">かう</button>`
-      : shortBtn(item.price);
-  } else if (active) {
-    btn = `<button type="button" class="shop-btn shop-btn--unequip" data-action="${action}" data-id="${item.id}">${offLabel}</button>`;
-  } else {
-    btn = `<button type="button" class="shop-btn shop-btn--equip" data-action="${action}" data-id="${item.id}">${onLabel}</button>`;
-  }
-
-  const badge = active
-    ? `<span class="shop-card__badge">${scene ? 'おうちに あるよ ✓' : 'みにつけてる ✓'}</span>`
-    : '';   // ロック中はボタンが「なかよしLv○で あえる」と示すので、カード内では重ねて書かない（#399）
-  return `<div class="shop-card${active ? ' shop-card--equipped' : ''}${locked ? ' shop-card--locked' : ''}">
-    <span class="shop-card__icon" aria-hidden="true">${item.icon}</span>
-    <div class="shop-card__info">
-      <span class="shop-card__name">${item.name}</span>
-      <span class="shop-card__price">🪙 ${item.price}</span>
-      ${badge}
-    </div>
-    ${btn}
-  </div>`;
-}
-
-function feedCardMarkup(food) {
-  const affordable = canFeed(state, food.id);
-  const btn = affordable
-    ? `<button type="button" class="shop-btn shop-btn--buy" data-action="feed" data-id="${food.id}">あげる</button>`
-    : shortBtn(food.price);
-  return `<div class="shop-card">
-    <span class="shop-card__icon" aria-hidden="true">${food.icon}</span>
-    <div class="shop-card__info">
-      <span class="shop-card__name">${food.name}</span>
-      <span class="shop-card__price">🪙 ${food.price}　💖 +${food.affinity}</span>
-    </div>
-    ${btn}
-  </div>`;
-}
-
-// なかよし ごほうび解放リスト（#124）。affinity から解放状態を導出して表示する。
-function bondRewardMarkup(r) {
-  return `<li class="bond-reward${r.unlocked ? '' : ' is-locked'}">
-    <span class="bond-reward__icon" aria-hidden="true">${r.unlocked ? '💝' : '🔒'}</span>
-    <span class="bond-reward__body">
-      <span class="bond-reward__name">Lv${r.level} ${r.name}</span>
-      <span class="bond-reward__desc">${escapeHtml(r.reward)}</span>
-    </span>
-    <span class="bond-reward__req">${r.min}💖</span>
-  </li>`;
-}
-
+// ===== ショップ画面（描画は goods-view.js・遅延読込） =====
+const LOAD_FAILED = 'よみこめませんでした。アプリを ひらきなおしてね';
+let goods = null;
+const loadGoods = async () => (goods ??= await import('./goods-view.js').catch(() => null));
 // きせかえアイテムの絞り込み（#299）。リロードで「ぜんぶ」へ戻る（永続化しない）
 let shopCategory = 'all';
-
+let shopFocus = null;   // ホームの ♡ から来たとき、見える位置へ出す品
+// 読込済みなら同期で描く（購入直後のガードが、描き直したボタンを掴む）
 function renderShop() {
-  setText('shopCoins', state.pet.coins);
-  setText('feedAffinity', affinity(state));
-  setText('feedBondName', affinityLevel(affinity(state)).name);
-  const feedEl = document.getElementById('feedList');
-  if (feedEl) feedEl.innerHTML = FOODS.map(feedCardMarkup).join('');
-  const rewardsEl = document.getElementById('bondRewards');
-  if (rewardsEl) rewardsEl.innerHTML = affinityRewards(affinity(state)).map(bondRewardMarkup).join('');
-  const listEl = document.getElementById('shopList');
-  // 買える／買った品を先に、なかよしLv未到達のロック品は後ろへ（序盤はロックが大半で買える物が埋もれる・#399）
-  const items = itemsInCategory(shopCategory);
-  const open = (it) => isOwned(state, it.id) || isUnlocked(state, it.id);
-  const sorted = [...items.filter(open), ...items.filter((it) => !open(it))];
-  if (listEl) listEl.innerHTML = sorted.map(shopCardMarkup).join('');
-  // ごはんも まだ持っていない品も1つも買えないときは、コインの増やし方を案内する（#399）
-  const prices = [...FOODS.map((f) => f.price),
-    ...SHOP_ITEMS.filter((it) => !isOwned(state, it.id) && isUnlocked(state, it.id)).map((it) => it.price)];
-  const hintEl = document.getElementById('shopHint');
-  if (hintEl) hintEl.hidden = state.pet.coins >= Math.min(...prices);
-  const catsEl = document.getElementById('shopCats');
-  if (catsEl) catsEl.innerHTML = SHOP_CATEGORIES.map(shopCategoryMarkup).join('');
-}
-
-function shopCategoryMarkup(c) {
-  const on = c.id === shopCategory;
-  return `<button type="button" class="shop-cat${on ? ' shop-cat--on' : ''}" data-cat="${c.id}" aria-pressed="${on}"><span aria-hidden="true">${c.icon}</span> ${c.name}</button>`;
+  if (!goods) { loadGoods().then((m) => (m ? renderShop() : setText('shopList', LOAD_FAILED))); return; }
+  if (shopFocus) shopCategory = 'all';   // ♡ の品が絞り込みで隠れないように
+  goods.renderShop(shopCategory, shopFocus);
+  shopFocus = null;
 }
 
 // ===== バッジ画面（画面は badge-view.js・遅延読込） =====
@@ -443,7 +347,7 @@ async function renderBadges(entering = false) {
   const el = document.getElementById('badgeGrid');
   if (!el || router.current !== 'badges') return;   // 読み込み中に離れた（見たことにしない）
   if (badgeMod) badgeMod.renderBadgeView(el, state, badgeEntering);
-  else el.textContent = 'よみこめませんでした。アプリを ひらきなおしてね';
+  else el.textContent = LOAD_FAILED;
   badgeEntering = false;
   renderBadgeDot();
 }
@@ -476,7 +380,7 @@ async function renderStampBook() {
   const mod = await loadStamp().catch(() => null);
   if (!el) return;
   if (mod) el.innerHTML = mod.bookMarkup(state, todayStr());
-  else el.textContent = 'よみこめませんでした。アプリを ひらきなおしてね';
+  else el.textContent = LOAD_FAILED;
 }
 
 let stampPressing = false;
@@ -538,6 +442,7 @@ function render(view) {
   for (const el of views) {
     el.hidden = el.dataset.view !== view;
   }
+  window.scrollTo(0, 0);   // 描画より前に戻す（おみせは描きながら ♡ の品まで送る）
   markNav(NAV_VIEWS.includes(view) ? view : 'home');   // record はナビに無いので、ナビ上は home を選択状態に保つ
   if (view === 'record') resetRecordForm();
   if (view === 'history') renderHistory();
@@ -548,7 +453,6 @@ function render(view) {
     flushPendingFeedFx();
     showPendingReward();   // 離れている間に出せなかった ごほうび
   }
-  window.scrollTo(0, 0);
 }
 
 const router = createRouter({
@@ -674,6 +578,14 @@ document.getElementById('shopCats')?.addEventListener('click', (e) => {
 const BUY_GUARD_MS = 700;
 // 「かう」は確認（#421）のあとに applyShopAction('buy') で買う。それ以外はすぐ反映
 document.getElementById('shopList')?.addEventListener('click', (e) => {
+  const heart = e.target.closest('.shop-wish');
+  if (heart) {
+    const id = heart.dataset.wish;
+    commitState(toggleWish(state, id));
+    renderShop();
+    document.querySelector(`#shopList .shop-wish[data-wish="${id}"]`)?.focus({ preventScroll: true });
+    return;
+  }
   const btn = e.target.closest('.shop-btn[data-action]');
   if (!btn) return;
   if (btn.dataset.action === 'buy') askBuy(btn.dataset.id);
@@ -714,7 +626,7 @@ async function askBuy(id) {
   if (!item || !buyOverlayEl) return;
   buyPendingId = id;
   setText('buyTitle', `${item.name} を かう？`);
-  setText('buyIcon', item.icon);
+  document.getElementById('buyIcon').innerHTML = goods.itemArt(item, 112);   // おみせを描いたあとなので読込済み
   setText('buyCoins', `🪙 ${state.pet.coins} → のこり ${state.pet.coins - item.price}`);
   const dlg = await loadDialog().catch(() => null);
   if (dlg) dlg.openDialog(buyOverlayEl, { onClose: closeBuy });
@@ -801,12 +713,17 @@ async function toggleDressup() {
   const stage = document.getElementById('catStage');
   const btn = document.getElementById('dressupToggle');
   const picker = document.getElementById('stylePicker');
-  const layerPanel = document.getElementById('layerPanel');
+  const panel = document.getElementById('dressupPanel');
   if (!stage) return;
   if (!stage.classList.contains('cat-stage--editing')) {
     // 先にモジュールを読んでから編集モードに入る。cat-stage--editing が付いた時点で
     // ドラッグが必ず効く＝クラスが「編集モードが使える」合図になる（遅延読込の競合回避）。
-    const { enableDressup } = await import('./dressup.js');
+    const mods = await Promise.all([import('./dressup.js'), loadGoods()]).catch(() => []);
+    if (!mods[1]) {
+      if (panel) { panel.textContent = LOAD_FAILED; panel.hidden = false; }
+      return;
+    }
+    const [{ enableDressup }] = mods;
     if (stage.classList.contains('cat-stage--editing')) return;    // 読み込み待ちの間に連打された
     stage.classList.add('cat-stage--editing');
     dressupDisable = enableDressup(
@@ -816,7 +733,7 @@ async function toggleDressup() {
     );
     if (btn) { btn.textContent = '✅ できた！'; btn.setAttribute('aria-pressed', 'true'); btn.removeAttribute('aria-label'); }
     if (picker) { renderStylePicker(); picker.hidden = false; }   // 猫スタイル選択（#66）
-    if (layerPanel) { layerPanel.hidden = false; renderLayerPanel(); }   // まえ／うしろ（#270）
+    if (panel) { panel.textContent = ''; panel.hidden = false; goods.renderDressup(panel); }   // まえ／うしろ は閉じた状態から
     stage.closest('.view-body')?.classList.add('is-dressup');   // 記録ボタンの固定を外す（#399）
   } else {
     stage.classList.remove('cat-stage--editing');
@@ -824,7 +741,7 @@ async function toggleDressup() {
     dressupDisable = null;
     if (btn) { btn.textContent = '👗'; btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'きせかえ'); }
     if (picker) picker.hidden = true;
-    if (layerPanel) layerPanel.hidden = true;
+    if (panel) panel.hidden = true;
     stage.closest('.view-body')?.classList.remove('is-dressup');
   }
 }
@@ -853,41 +770,20 @@ document.getElementById('stylePicker')?.addEventListener('click', (e) => {
   renderStylePicker();                                                // 選択状態の更新
 });
 
-// ===== きせかえ：まえ／うしろパネル（#270） =====
-// きせかえ編集モード中だけ表示。装着中＋配置中のアイテムを「まえ」「うしろ」の2段に並べ、
-// チップをタップすると反対の段へ移動して猫の描画も即座に入れ替わる。
-// ジェスチャ（ダブルタップ等）にしないのは、ドラッグ／ピンチと競合せず、
-// 「うしろに送って見えなくなったアイテム」が一覧から必ず戻せるようにするため。
-const LAYER_ROWS = [['front', 'まえ'], ['back', 'うしろ']];
-const LAYER_LABEL = Object.fromEntries(LAYER_ROWS);
-
-function renderLayerPanel() {
-  const el = document.getElementById('layerPanel');
-  if (!el || el.hidden) return;
-  const layout = state.pet.itemLayout;
-  // 未知IDは描画しない（allowlist・#312）。equippedItems/placedItems はクラウド doc 由来で
-  // 任意文字列が入りうるが、猫の描画側（cat-image.js）は allowlist で弾いている。ここも揃える。
-  const items = [...state.pet.equippedItems, ...state.pet.placedItems].map(itemById).filter(Boolean);
-  // 何もつけていないと「まえ なし／うしろ なし」だけで何をすればいいか分からない（#399）
-  if (!items.length) {
-    el.innerHTML = '<p class="layer-panel__hint">まだ なにも つけていないよ。ショップで かってね</p>' +
-      '<button type="button" class="layer-panel__shop" data-go="shop">🛍️ ショップへ</button>';
-    return;
-  }
-  el.innerHTML = LAYER_ROWS.map(([layer, label]) => {
-    const to = LAYER_LABEL[layer === 'back' ? 'front' : 'back'];
-    const chips = items.filter((it) => itemLayer(it.id, layout) === layer).map((it) =>
-      `<button type="button" class="layer-panel__chip" data-item="${it.id}" data-layer="${layer}" aria-label="${it.name} を ${to} に する">`
-        + `<span aria-hidden="true">${it.icon}</span><span>${it.name}</span></button>`).join('');
-    return `<div class="layer-panel__row"><span class="layer-panel__label">${label}</span>`+
-      `${chips || '<span class="layer-panel__empty">なし</span>'}</div>`;
-  }).join('') + '<p class="layer-panel__hint">タップすると まえ／うしろ が かわるよ</p>';
-}
-
-document.getElementById('layerPanel')?.addEventListener('click', (e) => {
+// ===== きせかえ：持ち物の着脱と まえ／うしろ（#270） =====
+// まえ／うしろ はジェスチャ（ダブルタップ等）にせず一覧にする：ドラッグ／ピンチと競合せず、
+// 「うしろに送って見えなくなったアイテム」も必ず戻せる。
+document.getElementById('dressupPanel')?.addEventListener('click', (e) => {
   if (e.target.closest('[data-go="shop"]')) {
     toggleDressup();   // 編集モードを終えてから移る（残すと戻ったとき なでられない・#399）
     router.go('shop');
+    return;
+  }
+  const tile = e.target.closest('.own-tile');
+  if (tile) {
+    const { item } = tile.dataset;
+    tile.focus({ preventScroll: true });   // タップでフォーカスが移らないブラウザ向け
+    commitState((itemById(item)?.slot === 'scene' ? togglePlace : toggleEquip)(state, item));
     return;
   }
   const chip = e.target.closest('.layer-panel__chip');

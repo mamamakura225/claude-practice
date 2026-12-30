@@ -29,10 +29,10 @@ const CHECK = process.argv.includes('--check');
 // ものと idle で必ず読むもの（cloud.js）が混ざるが、どちらも起動はブロックしないので total に入れない（#284）。
 const BUDGETS_KIB = {
   html: 7,          // 実測 6.6
-  css: 10,          // 実測 9.8（ごほうびの1枚・#464）
-  'js-entry': 37,   // 実測 36.6（バッジ50種のカタログ・進み具合で 34.4→36.5・#462、おかえり・目標の粒・#463）
-  'js-lazy': 24,    // 実測 24.0（ごほうびの1枚 reward-view.js。記録後の猫の演出も js-entry から移した・#464）
-  total: 54,        // 実測 52.9（html + css + js-entry）
+  css: 11,          // 実測 10.2（おみせのタイル・持ち物のタイル・#465）
+  'js-entry': 37,   // 実測 35.8（バッジ50種のカタログ・#462。おみせ・持ち物の描画を goods-view.js へ移した・#465）
+  'js-lazy': 27,    // 実測 26.6（おみせ・持ち物の描画 goods-view.js・#465）
+  total: 54,        // 実測 52.4（html + css + js-entry）
 };
 
 const KIB = 1024;

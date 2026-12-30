@@ -183,7 +183,7 @@ test.describe('ホーム', () => {
     await expect(page.locator('#petOverlay')).toBeHidden();
   });
 
-  test('きせかえ中は猫を縮めない', async ({ page }) => {
+  test('きせかえ中は猫がホームより大きい（持ち物の2段が一緒に見える大きさまで）', async ({ page }) => {
     await page.setViewportSize({ width: 412, height: 740 });
     await gotoHome(page);
     await rendered(page);
@@ -191,7 +191,7 @@ test.describe('ホーム', () => {
     const before = await width();
     await page.click('#dressupToggle');
     await expect(page.locator('#catStage')).toHaveClass(/cat-stage--editing/);
-    expect(await width()).toBeGreaterThan(before + 50);
+    expect(await width()).toBeGreaterThan(before + 30);   // 220 → 260px
   });
 
   const tallest = () => makeState({

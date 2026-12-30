@@ -18,7 +18,7 @@ import {
 describe('normalizeState', () => {
   it('空入力で DEFAULTS を返す', () => {
     const s = normalizeState();
-    expect(s.pet).toEqual({ name: 'きーちゃん', level: 1, xp: 0, coins: 0, equippedItems: [], placedItems: [], itemLayout: {}, affinity: 0, foodSpent: 0, coinGrant: 0, dailyGoal: 10, catStyle: 'tora', childName: '', childAvatar: 'chick', lessonDates: [], lessonRemoved: [], stampBook: { card: null, pressed: [], done: [] } });
+    expect(s.pet).toEqual({ name: 'きーちゃん', level: 1, xp: 0, coins: 0, equippedItems: [], placedItems: [], itemLayout: {}, affinity: 0, foodSpent: 0, coinGrant: 0, dailyGoal: 10, catStyle: 'tora', childName: '', childAvatar: 'chick', lessonDates: [], lessonRemoved: [], stampBook: { card: null, pressed: [], done: [] }, wishItem: null });
     expect(s.inventory).toEqual([]);
     expect(s.streak).toEqual({ current: 0, best: 0, lastPracticeDate: null, freezes: 0 });
     expect(s.badges).toEqual([]);
@@ -491,5 +491,25 @@ describe('saveState（#428）', () => {
     full = false;
     expect(saveState({ n: 2 })).toBe(true);
     expect(JSON.parse(store.get('piano-pet'))).toEqual({ n: 2 });
+  });
+});
+
+describe('♡ ほしいもの（pet.wishItem）', () => {
+  const of = (wishItem, extra = {}) => ({ pet: { wishItem }, ...extra });
+  it('実在する品だけ残し、型違い・知らない id は null', () => {
+    expect(normalizeState(of('crown')).pet.wishItem).toBe('crown');
+    for (const v of ['nope', 1, {}, ['crown'], undefined]) expect(normalizeState(of(v)).pet.wishItem).toBeNull();
+  });
+  it('初回マージはローカル優先、無ければクラウド', () => {
+    expect(mergeCloudInitial(of('crown'), of('ribbon')).pet.wishItem).toBe('crown');
+    expect(mergeCloudInitial(of(null), of('ribbon')).pet.wishItem).toBe('ribbon');
+    expect(mergeCloudInitial(of('crown'), of(null)).pet.wishItem).toBe('crown');
+  });
+  it('マージ後に持っている品は無いものにする', () => {
+    expect(mergeCloudInitial(of('crown'), of('ribbon', { inventory: ['crown'] })).pet.wishItem).toBe('ribbon');
+    expect(mergeCloudInitial(of('crown'), of(null, { inventory: ['crown'] })).pet.wishItem).toBeNull();
+  });
+  it('realtime の取り込みでも残る', () => {
+    expect(mergeCloud(normalizeState({}), of('crown')).pet.wishItem).toBe('crown');
   });
 });

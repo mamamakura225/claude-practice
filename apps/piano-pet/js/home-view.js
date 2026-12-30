@@ -3,12 +3,25 @@ import { soonBadges } from './badge-view.js';
 import { homeSummary } from './stamp-view.js';
 import { xpProgress } from './game.js';
 import { affinity, affinityLevel } from './feed.js';
+import { wishOf, isUnlocked } from './shop.js';
 import { escapeHtml, setText } from './html.js';
 
 const LABEL = '🎯 つぎの おたのしみ';
 
-// 1つだけ選ぶ：押せるスタンプ → いちばん近いバッジ → スタンプの進捗
-export function pickTreat(stamp, soon) {
+// ♡ ほしいもの（無ければ null）
+export function wishTreat(state) {
+  const it = wishOf(state);
+  if (!it) return null;
+  const short = it.price - state.pet.coins;
+  const treat = { go: 'shop', item: it.id, label: LABEL, ready: false };
+  if (!isUnlocked(state, it.id)) return { ...treat, label: `♡ ${it.name}`, text: `なかよしLv ${it.unlockLevel} で あえる` };
+  if (short > 0) return { ...treat, text: `♡ ${it.name} まで あと ${short} コイン` };
+  return { ...treat, text: `♡ ${it.name} が かえるよ！`, ready: true };
+}
+
+// 1つだけ選ぶ：押せるスタンプ → ほしいもの → いちばん近いバッジ → スタンプの進捗
+export function pickTreat(stamp, soon, wish) {
+  if (wish && !stamp?.ready) return wish;
   const b = soon[0];
   if (b && !stamp?.ready) {
     return { go: 'badges', label: `${b.icon} バッジまで あと ${b.need - b.have}${b.unit}`, text: b.name, ready: false };
@@ -17,9 +30,10 @@ export function pickTreat(stamp, soon) {
 }
 
 export function renderTreat(el, state, today) {
-  const treat = pickTreat(homeSummary(state, today), soonBadges(state));
+  const treat = pickTreat(homeSummary(state, today), soonBadges(state), wishTreat(state));
   el.classList.toggle('next-treat--empty', !treat);
   el.dataset.go = treat?.go ?? '';   // 空でも付ける（読込が済んだ印）
+  el.dataset.item = treat?.item ?? '';
   if (!treat) return;
   el.classList.toggle('next-treat--ready', treat.ready);
   setText('nextTreatLabel', treat.label);

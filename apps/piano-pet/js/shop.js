@@ -116,9 +116,21 @@ export function buyItem(state, id) {
   const item = itemById(id);
   return {
     ...state,
-    pet: { ...state.pet, coins: state.pet.coins - item.price },
+    pet: { ...state.pet, coins: state.pet.coins - item.price, ...(state.pet.wishItem === id && { wishItem: null }) },
     inventory: [...(state.inventory ?? []), id],
   };
+}
+
+// ♡ ほしい（1つだけ）。持っている品・知らない id は無いものとして扱う
+export function wishOf(state) {
+  const item = itemById(state.pet?.wishItem);
+  return item && !isOwned(state, item.id) ? item : null;
+}
+
+// 別の品へ移す／同じ品なら外す。なかよしLv未到達でも選べる
+export function toggleWish(state, id) {
+  if (!itemById(id) || isOwned(state, id)) return state;
+  return { ...state, pet: { ...state.pet, wishItem: state.pet.wishItem === id ? null : id } };
 }
 
 // 装備：所持品のみ。同一スロットの既存装備は外してから付ける。

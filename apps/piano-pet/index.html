@@ -16,8 +16,8 @@
       if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/style.css?v=0c747b27">
-  <link rel="stylesheet" href="css/cat.css?v=0c747b27">
+  <link rel="stylesheet" href="css/style.css?v=b370b4f6">
+  <link rel="stylesheet" href="css/cat.css?v=b370b4f6">
   <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -50,9 +50,8 @@
           <button class="btn-dressup" id="dressupToggle" type="button" aria-pressed="false" aria-label="きせかえ">👗</button>
           <button class="btn-photo" id="photoBtn" type="button" aria-label="ねこの しゃしんを ほぞん・きょうゆう">📷</button>
         </div>
-        <!-- まえ／うしろ（#270）はきせかえ中の主操作なので、スタイル選択（#66・使用頻度が低い）より
-             上に置く。Pixel 5 相当なら猫と同時に画面へ収まる（小型端末ではスクロールが要る）。 -->
-        <div id="layerPanel" class="layer-panel" role="group" aria-label="まえと うしろを えらぶ" hidden></div>
+        <!-- きせかえ中の持ち物（goods-view.js）。猫スタイル選択（#66・使用頻度が低い）より上に置く -->
+        <div id="dressupPanel" class="dressup-panel" role="group" aria-label="もちもの" hidden></div>
         <div id="stylePicker" class="style-picker" role="group" aria-label="ねこを えらぶ" hidden></div>
 
         <div class="stats">
@@ -517,6 +516,6 @@
 
   </div>
 
-  <script type="module" src="js/app.js?v=0c747b27"></script>
+  <script type="module" src="js/app.js?v=b370b4f6"></script>
 </body>
 </html>
