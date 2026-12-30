@@ -1,7 +1,8 @@
 // ===== ゲームロジック（純粋関数群） =====
 
 import { combineSongs, songTotals, isSongMaster } from './record-form.js';
-import { affinityLevel } from './feed.js';
+import { AFFINITY_LEVELS } from './feed.js';
+import { isDate } from './storage.js';
 import { itemById } from './shop.js';
 
 // ----- レベル・XP -----
@@ -177,6 +178,10 @@ export function rollDailyBonus(roll) {
 
 // ----- バッジ判定 -----
 
+// 記録の間隔で決まるバッジは、あとから記録が増えると条件が消えるので、全再計算でも引き継ぐ
+const KEPT_BADGES = ['okaeri', 'okaeri_5', 'reunion_song', 'reunion_3', 'comeback'];
+export const keptBadges = (badges) => (badges ?? []).filter((id) => KEPT_BADGES.includes(id));
+
 // 3日以上のブランク（カレンダー上の素の日付間隔。お休み券の救済は考慮しない）のあと、
 // 3日以上連続で記録できた実績があるか（#309・comeback）。streak.current/best は
 // お休み券で救済された連続も等しく含むため、既存の streak_* とは別に「本当に途切れた
@@ -200,67 +205,54 @@ function hadComeback(sessions) {
   return false;
 }
 
-export function checkBadges(state) {
-  const earned = new Set(state.badges);
+// バッジ id → { have, need }。獲得の判定（checkBadges）と画面の進み具合はここだけから出す。
+export function badgeProgress(state) {
   const { sessions, streak, pet } = state;
-
-  if (sessions.length >= 1) earned.add('first_practice');
-
+  const numberOf = (r) => Number(r.totalCount) || 0;
   const uniqueDays = new Set(sessions.map((r) => r.date)).size;
-  if (uniqueDays >= 2) earned.add('practice_again');
-  if (uniqueDays >= 10) earned.add('days_10');
-  if (uniqueDays >= 20) earned.add('days_20');
-
-  const totalCount = sessions.reduce((s, r) => s + (Number(r.totalCount) || 0), 0);
-  if (totalCount >= 100) earned.add('challenge_100');
-  if (totalCount >= 300) earned.add('challenge_300');
-  if (totalCount >= 500) earned.add('challenge_500');
-  if (totalCount >= 1000) earned.add('challenge_1000');
-
+  const totalCount = sessions.reduce((s, r) => s + numberOf(r), 0);
   const bestStreak = Math.max(streak.current, streak.best);
-  if (bestStreak >= 3) earned.add('streak_3');
-  if (bestStreak >= 5) earned.add('streak_5');
-  if (bestStreak >= 7) earned.add('streak_7');
-  if (bestStreak >= 14) earned.add('streak_14');
-  if (bestStreak >= 30) earned.add('streak_30');
-
-  if (uniqueDays >= 30) earned.add('month_30');
-  if (uniqueDays >= 50) earned.add('days_50');
-  if (uniqueDays >= 100) earned.add('days_100');
-
   // sessions は同日を1件にまとめてあるので totalCount はその日の合計そのもの
-  if (sessions.some((r) => (Number(r.totalCount) || 0) >= 20)) earned.add('day_20');
-  if (sessions.some((r) => (Number(r.totalCount) || 0) >= 50)) earned.add('big_day');
-  // まとめの記録は1曲が複数行に分かれうるので、合算してから見る
-  if (sessions.some((r) => combineSongs(r.songs).some((s) => s.count >= 10))) earned.add('song_day_10');
-
+  const bestDay = sessions.reduce((m, r) => Math.max(m, numberOf(r)), 0);
   // 可変 pet.dailyGoal ではなく固定閾値を使う（#238と同じ理由＝目標変更で過去の資格が動かない）
-  const goalDays = sessions.filter((r) => (Number(r.totalCount) || 0) >= GOAL_BONUS_THRESHOLD).length;
-  if (goalDays >= 5) earned.add('goal_hit_5');
-  if (goalDays >= 20) earned.add('goal_hit_20');
+  const goalDays = sessions.filter((r) => numberOf(r) >= GOAL_BONUS_THRESHOLD).length;
+
+  // 日付の間隔を見るバッジは、実在する日付だけを使う
+  const dates = [...new Set(sessions.map((r) => r.date))].filter(isDate).sort();
+  const gaps = dates.filter((d, i) => i > 0 && dayDiff(dates[i - 1], d) - 1 >= 3).length;
+  let weekBest = 0;
+  for (let i = 0, from = 0; i < dates.length; i += 1) {
+    while (dayDiff(dates[from], dates[i]) > 6) from += 1;
+    weekBest = Math.max(weekBest, i - from + 1);
+  }
+  const span = dates.length ? dayDiff(dates[0], dates[dates.length - 1]) : 0;
 
   // 曲名は trim だけして比べる（song-color.js の songHue と同じ扱い＝別の色がつく曲は別の曲）
   const songNames = new Set();
-  let maxDaySongs = 0;
+  let maxDaySongs = 0;        // 曲名だけを見る（songs_* / repertoire_day_5）
+  let maxSongInDay = 0;
+  const playedDays = new Map();   // 曲 → 弾いた日（回数0の行は数えない）
+  const daySongs = new Map();     // 日 → 弾いた曲
   for (const r of sessions) {
-    const dayNames = new Set();
-    for (const song of r.songs ?? []) {
-      const name = String(song?.name ?? '').trim();
-      if (name) {
-        songNames.add(name);
-        dayNames.add(name);
-      }
-    }
+    const dayNames = new Set((r.songs ?? []).map((s) => String(s?.name ?? '').trim()).filter(Boolean));
+    for (const name of dayNames) songNames.add(name);
     maxDaySongs = Math.max(maxDaySongs, dayNames.size);
+    // まとめの記録は1曲が複数行に分かれうるので、合算してから見る
+    for (const { name, count } of combineSongs(r.songs)) {
+      maxSongInDay = Math.max(maxSongInDay, count);
+      if (!isDate(r.date)) continue;
+      if (!playedDays.has(name)) playedDays.set(name, new Set());
+      playedDays.get(name).add(r.date);
+      if (!daySongs.has(r.date)) daySongs.set(r.date, new Set());
+      daySongs.get(r.date).add(name);
+    }
   }
-  if (songNames.size >= 5) earned.add('songs_5');
-  if (songNames.size >= 10) earned.add('songs_10');
-  if (songNames.size >= 20) earned.add('songs_20');
-  if (maxDaySongs >= 5) earned.add('repertoire_day_5');
-
-  const masters = songTotals(sessions).filter((s) => isSongMaster(s.count)).length;
-  if (masters >= 1) earned.add('song_master_first');
-  if (masters >= 3) earned.add('song_master_3');
+  const songDays = [...playedDays.values()].map((set) => [...set].sort());
+  const bestSongDays = songDays.reduce((m, d) => Math.max(m, d.length), 0);
+  const reunions = songDays.filter((d) => d.some((x, i) => i > 0 && dayDiff(d[i - 1], x) >= 14)).length;
+  const perDaySongs = [...daySongs.values()].map((set) => set.size);
+  const totals = songTotals(sessions);
+  const masters = totals.filter((s) => isSongMaster(s.count)).length;
 
   // equippedItems（装備中）は外すと減る可逆トグルなので使わない。inventory（所持）は
   // 購入を取り消す手段が無く単調増加＝一度取ったバッジが着せ替えで剥がれない（#309レビュー）。
@@ -269,11 +261,69 @@ export function checkBadges(state) {
     const it = itemById(id);
     return it && it.slot !== 'scene';
   });
-  if (hasWearable) earned.add('first_outfit');
-  if (affinityLevel(pet?.affinity ?? 0).isMax) earned.add('affinity_max');
+  const book = pet?.stampBook;
+  const stamps = new Set([...(book?.pressed ?? []), ...(book?.done ?? []).flatMap((c) => c.dates ?? [])]).size;
 
-  if (hadComeback(sessions)) earned.add('comeback');
+  const p = (have, need) => ({ have, need });
+  return {
+    first_practice: p(sessions.length, 1),
+    practice_again: p(uniqueDays, 2),
+    days_10: p(uniqueDays, 10),
+    days_20: p(uniqueDays, 20),
+    challenge_100: p(totalCount, 100),
+    challenge_300: p(totalCount, 300),
+    challenge_500: p(totalCount, 500),
+    challenge_1000: p(totalCount, 1000),
+    streak_3: p(bestStreak, 3),
+    streak_5: p(bestStreak, 5),
+    streak_7: p(bestStreak, 7),
+    streak_14: p(bestStreak, 14),
+    streak_30: p(bestStreak, 30),
+    month_30: p(uniqueDays, 30),
+    days_50: p(uniqueDays, 50),
+    days_100: p(uniqueDays, 100),
+    day_20: p(bestDay, 20),
+    big_day: p(bestDay, 50),
+    song_day_10: p(maxSongInDay, 10),
+    goal_hit_5: p(goalDays, 5),
+    goal_hit_20: p(goalDays, 20),
+    songs_5: p(songNames.size, 5),
+    songs_10: p(songNames.size, 10),
+    songs_20: p(songNames.size, 20),
+    repertoire_day_5: p(maxDaySongs, 5),
+    song_master_first: p(masters, 1),
+    song_master_3: p(masters, 3),
+    first_outfit: p(hasWearable ? 1 : 0, 1),
+    affinity_max: p(Math.max(0, Number(pet?.affinity) || 0), AFFINITY_LEVELS.at(-1).min),
+    comeback: p(hadComeback(sessions) ? 1 : 0, 1),
+    okaeri: p(gaps, 1),
+    okaeri_5: p(gaps, 5),
+    week_3: p(weekBest, 3),
+    days_75: p(uniqueDays, 75),
+    days_150: p(uniqueDays, 150),
+    piano_100days: p(span, 100),
+    piano_365: p(span, 365),
+    challenge_750: p(totalCount, 750),
+    goal_hit_40: p(goalDays, 40),
+    song_days_5: p(bestSongDays, 5),
+    song_days_10: p(bestSongDays, 10),
+    song_days_30: p(bestSongDays, 30),
+    song_100: p(totals[0]?.count ?? 0, 100),
+    song_master_5: p(masters, 5),
+    reunion_song: p(reunions, 1),
+    reunion_3: p(reunions, 3),
+    day_songs_3: p(perDaySongs.reduce((m, n) => Math.max(m, n), 0), 3),
+    concert_30: p(perDaySongs.filter((n) => n >= 3).length, 30),
+    stamp_10: p(stamps, 10),
+    card_1: p(book?.done?.length ?? 0, 1),
+  };
+}
 
+export function checkBadges(state) {
+  const earned = new Set(state.badges);
+  for (const [id, { have, need }] of Object.entries(badgeProgress(state))) {
+    if (have >= need) earned.add(id);
+  }
   return [...earned];
 }
 
@@ -384,7 +434,8 @@ export function recomputeState(state, spent = 0, today = todayStr()) {
     sessions: recomputed,
     // 記録が存在する日付は墓標から外す（削除後に再記録した／統合された・#319）
     deletedDates: (state.deletedDates ?? []).filter((d) => !recomputed.some((s) => s.date === d)),
-    badges: [], // バッジは sessions から取り直す（資格を失えば剥がれる）
+    // バッジは取り直す（資格を失えば外れる。KEPT_BADGES だけは残す）
+    badges: keptBadges(state.badges),
   };
   return { ...partial, badges: checkBadges(partial) };
 }

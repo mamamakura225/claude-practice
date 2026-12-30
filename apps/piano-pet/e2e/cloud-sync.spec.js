@@ -162,6 +162,23 @@ test.describe('クラウド同期の取り込み', () => {
     expect((await readLocal(page)).badges).toEqual(expect.arrayContaining(['day_20', 'song_day_10']));
   });
 
+  test('realtime：間隔で決まるバッジは、旧版の端末が欠いて送っても消えない（#462）', async ({ page }) => {
+    const local = days(session(ymd(-3), 5, 'A'), session(ymd(-1), 5, 'A'));
+    local.badges = ['okaeri'];   // 間の日をあとから足したので、もう記録からは導けない
+    await useFakeCloud(page, null);
+    await seed(page, local);
+    await page.goto('/');
+    await waitForSync(page);
+
+    await page.evaluate(() => {
+      const s = JSON.parse(localStorage.getItem('piano-pet'));
+      window.__onRemote({ ...s, pet: { ...s.pet, coins: 99 }, badges: ['first_practice'] });
+    });
+    await expect(page.locator('#statCoins')).toHaveText('99');
+
+    expect((await readLocal(page)).badges).toContain('okaeri');
+  });
+
   test('クラウドが壊れたデータを返してもアプリは起動して動く（#272）', async ({ page }) => {
     // 認証なし doc（#258 段階2 以前）に第三者が書ける前提での防御。
     await useFakeCloud(page, {

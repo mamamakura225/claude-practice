@@ -89,7 +89,7 @@ export function animatePress(btn, design, date) {
 
 // ごほうび ゲット：全画面で文字が跳ねて紙吹雪が降る。どこをタップしても閉じる（features.md）
 const CONFETTI = ['#e0574f', '#3d86d4', '#3a9e68', '#9563cc', '#f2b33d'];
-export function celebrateGoal(card) {
+export function celebrateGoal(card, onClose) {
   const veil = document.createElement('div');
   veil.className = 'sb-party';
   veil.setAttribute('role', 'dialog');
@@ -109,7 +109,7 @@ export function celebrateGoal(card) {
     bit.animate([{ transform: 'none' }, { transform: `translateY(${innerHeight + 48}px) rotate(${(Math.random() - 0.5) * 1080}deg)` }],
       { duration: 2400 + Math.random() * 1600, delay: Math.random() * 1500, iterations: Infinity });
   }
-  const close = () => { closeDialog(veil); veil.remove(); };
+  const close = () => { closeDialog(veil); veil.remove(); onClose?.(); };
   veil.addEventListener('click', close);
   document.body.append(veil);
   openDialog(veil, { onClose: close, initial: veil.querySelector('button') });

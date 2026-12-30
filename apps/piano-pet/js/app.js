@@ -31,7 +31,7 @@ import { FOODS, foodById, canFeed, feedCat, affinity, affinityLevel, affinityRew
 import {
   isSoundOn, toggleSound, playSound, rollCatVoice, playCatVoice, unlockAudio, suspendAudio, resumeAudio,
 } from './sound.js';
-import { badgesWithStatus, earnedCount, newlyEarned, BADGES } from './badges.js';
+import { newlyEarned, unseenBadges } from './badges.js';
 import { catVideo, primeCatVideo, showCoinPopup, showFeedPopup, showBadgePopup } from './popups.js';
 import { initErrorMonitoring } from './sentry.js';
 import { initAnalytics, track } from './analytics.js';
@@ -164,6 +164,7 @@ function renderHome() {
   renderStats();
   renderStampHome();
   renderSoundToggle();
+  renderBadgeDot();
   renderLayerPanel();   // きせかえ編集中だけ中身を描き直す（非表示なら即 return・#270）
 }
 
@@ -431,26 +432,46 @@ function shopCategoryMarkup(c) {
   return `<button type="button" class="shop-cat${on ? ' shop-cat--on' : ''}" data-cat="${c.id}" aria-pressed="${on}"><span aria-hidden="true">${c.icon}</span> ${c.name}</button>`;
 }
 
-// ===== バッジ画面 =====
-function badgeCardMarkup(b) {
-  return `<div class="badge-card${b.earned ? '' : ' badge-card--locked'}">
-    <span class="badge-card__icon" aria-hidden="true">${b.earned ? b.icon : '🔒'}</span>
-    <span class="badge-card__name">${b.name}</span>
-    <span class="badge-card__desc">${b.desc}</span>
-  </div>`;
+// ===== バッジ画面（画面は badge-view.js・遅延読込） =====
+let badgeMod = null;
+let badgeCall = 0;
+let badgeEntering = false;
+// entering: 画面を開き直したとき（false は表示中の描き直し）
+async function renderBadges(entering = false) {
+  badgeEntering ||= entering;
+  const call = ++badgeCall;
+  badgeMod ??= await import('./badge-view.js').catch(() => null);
+  if (call !== badgeCall) return;   // 読み込み中に呼び直された。2回描くと新着が消える
+  const el = document.getElementById('badgeGrid');
+  if (!el || router.current !== 'badges') return;   // 読み込み中に離れた（見たことにしない）
+  if (badgeMod) badgeMod.renderBadgeView(el, state, badgeEntering);
+  else el.textContent = 'よみこめませんでした。アプリを ひらきなおしてね';
+  badgeEntering = false;
+  renderBadgeDot();
 }
 
-function renderBadges() {
-  setText('badgesCount', `${earnedCount(state)} / ${BADGES.length} こ ゲット！`);
-  const grid = document.getElementById('badgeGrid');
-  if (grid) grid.innerHTML = badgesWithStatus(state).map(badgeCardMarkup).join('');
+// 下ナビの「バッジ」に、まだ見ていない獲得があることを出す
+function renderBadgeDot() {
+  const btn = document.querySelector('.nav-btn[data-nav="badges"]');
+  if (!btn) return;
+  const has = unseenBadges(state).length > 0;
+  btn.classList.toggle('has-new', has);
+  if (has) btn.setAttribute('aria-label', 'バッジ、あたらしい バッジが あるよ');
+  else btn.removeAttribute('aria-label');
 }
 
 // ===== ねこスタンプちょう（#409） =====
 // 画面とロジックは使うときだけ読む（#284）
 let stampMod = null;
 const loadStamp = async () => (stampMod ??= await import('./stamp-view.js'));
-const setStampBook = (stampBook) => commitState({ ...state, pet: { ...state.pet, stampBook } });
+// 戻り値＝この変更で増えたバッジ（stamp_10 / card_1）。告知は呼び出し側が演出に合わせて出す
+function setStampBook(stampBook) {
+  const next = { ...state, pet: { ...state.pet, stampBook } };
+  const badges = checkBadges(next);
+  const gained = newlyEarned(state.badges, badges);
+  commitState({ ...next, badges });
+  return gained;
+}
 
 async function renderStampBook() {
   const el = document.getElementById('stampBook');
@@ -479,8 +500,9 @@ document.getElementById('stampBook')?.addEventListener('click', async (e) => {
   if (!btn || stampPressing || !stampMod) return;
   stampPressing = true;
   const { date } = btn.dataset;
+  let gained = [];
   try {
-    setStampBook(stampMod.pressStamp(state.pet.stampBook, date));
+    gained = setStampBook(stampMod.pressStamp(state.pet.stampBook, date));
     unlockAudio();
     setTimeout(() => playSound('peta', state), 160);   // 音の頭の0.25秒と合わせて着地（約0.41秒）に鳴らす
     await stampMod.animatePress(btn, stampMod.designForDate(date), date);
@@ -490,8 +512,10 @@ document.getElementById('stampBook')?.addEventListener('click', async (e) => {
   const st = stampMod.cardStatus(state, todayStr());
   await renderStampBook();
   if (st.full) {
-    stampMod.celebrateGoal(st.card);
+    stampMod.celebrateGoal(st.card, () => showBadgePopup(gained));
     playSound('fanfare', state);
+  } else {
+    showBadgePopup(gained);
   }
 });
 document.getElementById('stampHomeLink')?.addEventListener('click', () => router.go('stamp'));
@@ -500,7 +524,7 @@ let renderStampSettings = null;
 async function showStampSettings() {
   const mod = await import('./stamp-settings.js').catch(() => null);
   if (!mod) return;
-  renderStampSettings ??= mod.initStampSettings({ getState: () => state, today: todayStr, save: setStampBook });
+  renderStampSettings ??= mod.initStampSettings({ getState: () => state, today: todayStr, save: (book) => showBadgePopup(setStampBook(book)) });
   renderStampSettings();
 }
 
@@ -534,7 +558,7 @@ function render(view) {
   if (view === 'record') resetRecordForm();
   if (view === 'history') renderHistory();
   if (view === 'shop') renderShop();
-  if (view === 'badges') renderBadges();
+  if (view === 'badges') renderBadges(true);
   if (view === 'stamp') renderStampBook();
   if (view === 'home') flushPendingFeedFx();
   window.scrollTo(0, 0);

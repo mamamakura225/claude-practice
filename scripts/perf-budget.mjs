@@ -28,11 +28,11 @@ const CHECK = process.argv.includes('--check');
 // 厳しく縛るのは起動をブロックするぶん（html + css + js-entry = total）。js-lazy には操作するまで読まない
 // ものと idle で必ず読むもの（cloud.js）が混ざるが、どちらも起動はブロックしないので total に入れない（#284）。
 const BUDGETS_KIB = {
-  html: 7,          // 実測 6.4
-  css: 10,          // 実測 8.7
-  'js-entry': 36,   // 実測 34.1（#440 で設定を遅延へ移して減ったぶん 37→36 に締めた。その後の分割 #441 #442 でファイルが増えて 34.1）
-  'js-lazy': 21,    // 実測 19.0（#440 で設定 settings.js が入って 16.4 から増えた）
-  total: 53,        // 実測 49.2（html + css + js-entry）
+  html: 7,          // 実測 6.6
+  css: 10,          // 実測 9.3
+  'js-entry': 37,   // 実測 36.6（バッジ50種のカタログ・進み具合で 34.4→36.5・#462）
+  'js-lazy': 22,    // 実測 21.0（21 を数十バイト超える。バッジ画面 badge-view.js が入った・#462）
+  total: 53,        // 実測 52.5（html + css + js-entry）
 };
 
 const KIB = 1024;
