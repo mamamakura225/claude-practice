@@ -166,6 +166,7 @@
 | 曲別の累計回数（#122） | `sessions` | [record-form.js](../js/record-form.js) `songTotals` |
 | 曲マスター👑（#149） | 累計 ≥ `SONG_MASTER_COUNT`(=50) | `isSongMaster` |
 | なかよしレベルとご褒美（#124） | `pet.affinity` | [feed.js](../js/feed.js) `affinityLevel` / `affinityRewards` |
+| きずなの ほし（#466） | `pet.affinity` | [feed.js](../js/feed.js) `bondStars` |
 | きせかえの購入解放（#126） | なかよしレベル ≥ `unlockLevel` | [shop.js](../js/shop.js) `isUnlocked`（購入時だけ判定） |
 | 月間カレンダー（#236） | `sessions` の日別集計 | [history.js](../js/history.js) `monthGrid`/`heatLevel`/`dailyCountMap` |
 | スタンプの「もらえる日」と絵柄（#409） | `sessions` の日別合計・カード・日付 | [stamp-book.js](../js/stamp-book.js) `eligibleDates`/`cardStatus`/`designForDate` |

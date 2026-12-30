@@ -153,12 +153,13 @@ export function showCoinPopup(coins) {
 // クリップ（#294）の再生が始まったらカードをクリップ表示に切り替えて、見終わる／タップまで出し続ける。
 // クリップが出せなければ従来どおり 1800ms で閉じる。onHidden は閉じきった後に呼ぶ（連打で前回の
 // サイクルが張り替えられると前回分は呼ばれないので、呼び出し側はキューを吐く冪等なものを渡す）。
-export function showFeedPopup(food, onHidden) {
+export function showFeedPopup(food, onHidden, newStar) {
   const popup = document.getElementById('feedPopup');
   const host = document.getElementById('feedClip');
   if (!popup) return;
   setText('feedPopupIcon', food.icon);
   setText('feedPopupGain', `+${food.affinity}`);
+  document.getElementById('feedPopupStar').hidden = !newStar;
   popup.classList.remove('coin-popup--clip');
   let closed = false;
   showPopup(popup, 1800, () => { closed = true; onHidden?.(); });

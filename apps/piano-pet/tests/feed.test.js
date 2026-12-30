@@ -10,6 +10,7 @@ import {
   affinityRewards,
   bondCelebrateChance,
   recordClipChance,
+  bondStars,
 } from '../js/feed.js';
 
 function makeState(overrides = {}) {
@@ -156,5 +157,18 @@ describe('bondCelebrateChance', () => {
 describe('recordClipChance（#227）', () => {
   it('Lv1 から出て、Lv4・6・8 で上がる（#296）', () => {
     expect([1, 3, 4, 5, 6, 7, 8].map(recordClipChance)).toEqual([0.25, 0.25, 0.40, 0.40, 0.55, 0.55, 0.70]);
+  });
+});
+
+describe('bondStars（なかよし最大のあとの きずなの ほし）', () => {
+  const max = AFFINITY_LEVELS.at(-1).min;
+
+  it('最大の前は null', () => {
+    expect(bondStars(max - 1)).toBeNull();
+    expect(bondStars(undefined)).toBeNull();
+  });
+
+  it.each([[0, 0, 10], [9, 0, 1], [10, 1, 10], [20, 2, 10]])('最大 +%i は ⭐×%i・あと %i', (over, stars, toNext) => {
+    expect(bondStars(max + over)).toEqual({ stars, toNext });
   });
 });

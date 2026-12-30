@@ -2,7 +2,7 @@
 import { soonBadges } from './badge-view.js';
 import { homeSummary } from './stamp-view.js';
 import { xpProgress } from './game.js';
-import { affinity, affinityLevel } from './feed.js';
+import { affinity, affinityLevel, bondStars } from './feed.js';
 import { wishOf, isUnlocked } from './shop.js';
 import { escapeHtml, setText } from './html.js';
 
@@ -46,7 +46,8 @@ export function renderPetDialog(el, state) {
   const xpPct = Math.round((xp.xpInLevel / xp.xpPerLevel) * 100);
   const points = affinity(state);
   const bond = affinityLevel(points);
-  const bondPct = Math.round(bond.ratio * 100);
+  const star = bondStars(points);   // 最大のあとは、棒を つぎの ほしまで にする
+  const bondPct = star ? (10 - star.toNext) * 10 : Math.round(bond.ratio * 100);
   const bar = (name, fill, label, pct) => `<div class="${name}" id="${fill}bar" role="progressbar" aria-label="${label}"
     aria-valuemin="0" aria-valuemax="100" aria-valuenow="${pct}"><div class="${name}-fill" style="width:${pct}%"></div></div>`;
   el.innerHTML = `<h2 class="settings-panel__title" id="petTitle">${escapeHtml(state.pet.name)}</h2>
@@ -58,8 +59,9 @@ export function renderPetDialog(el, state) {
     <div class="pet-stat">
       <div class="level-line"><span class="level-badge">💖 なかよしレベル <span id="statBondLevel">${bond.level}</span></span>
         <span class="bond-name" id="statBondName">${bond.name}</span></div>
-      ${bar('bondbar', 'statBond', 'なかよしレベル', bondPct)}
-      <p class="bond-next" id="statBondNext">${bond.isMax ? 'さいこうの なかよし！💖' : `つぎの レベルまで あと ${bond.toNext}`}</p>
+      ${star ? `<div class="level-line"><span class="level-badge">きずなの ほし ⭐×<span id="statStars">${star.stars}</span></span></div>` : ''}
+      ${bar('bondbar', 'statBond', star ? 'きずなの ほし' : 'なかよしレベル', bondPct)}
+      <p class="bond-next" id="statBondNext">${star ? `つぎの ほしまで あと ${star.toNext}` : `つぎの レベルまで あと ${bond.toNext}`}</p>
       <p class="bond-next">なかよし <span id="statAffinity">${points}</span></p>
     </div>
     <div class="settings-panel__actions"><button type="button" class="settings-btn" data-action="close-pet">とじる</button></div>`;

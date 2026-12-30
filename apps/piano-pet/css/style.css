@@ -2648,3 +2648,48 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
   color: var(--text-muted);
   text-align: left;
 }
+
+.feed-star { font-weight: 700; color: var(--pink-ink); }
+
+/* ----- iPad（幅700px以上）：ホームと記録を2列に。DOM の順は変えない。高さの低いスマホの横向きは1列のまま ----- */
+@media (min-width: 700px) and (min-height: 500px) {
+  .view-body--home {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 400px));
+    place-content: center;
+    justify-items: center;
+    column-gap: 32px;
+  }
+  .view-body--home > * { grid-column: 1; }
+  .view-body--home > .cat-stage-wrap { grid-row: 1; justify-self: stretch; align-self: end; }
+  .view-body--home > .pet-name { grid-row: 2; }
+  .view-body--home > .cat-actions { grid-row: 3; }
+  .view-body--home > .dressup-panel { grid-row: 4; }
+  .view-body--home > .stats { grid-area: 1 / 2; align-self: end; }
+  .view-body--home:not(.is-dressup) > .btn-record { grid-area: 2 / 2; position: static; }
+  /* きせかえ中は持ち物を猫の となりに。伸びるぶんは 1fr の行が受けるので、猫と「できた！」は動かない */
+  .view-body--home.is-dressup { flex: none; grid-template-rows: auto auto auto 1fr; padding-top: 12px; }   /* 上の余白は編集中の枠のぶん */
+  .view-body--home.is-dressup > .cat-stage-wrap { align-self: start; }
+  .view-body--home.is-dressup > .dressup-panel { grid-area: 1 / 2 / 5; align-self: start; }
+  .view-body--home.is-dressup > .style-picker { grid-area: 5 / 2; }
+  .view-body--home.is-dressup > .stats { grid-row: 6; }
+  .view-body--home.is-dressup > .btn-record { grid-area: 7 / 2; }
+  /* 画面の高さに合わせる */
+  #view-home .cat,
+  #view-home .cat-video {
+    width: min(80%, calc(100vh - 360px));
+    width: min(80%, calc(100svh - 360px));
+  }
+
+  .record-form { max-width: 752px; }
+  #stampMode:not([hidden]) {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    align-items: start;
+    column-gap: 32px;
+  }
+  #stampMode .stamp-area { margin-top: 0; }
+  #stampMode ~ .record-bar { margin-top: 0; margin-left: calc(50% + 16px); }
+  #batchMode,
+  #batchMode:not([hidden]) ~ .record-bar { width: 100%; max-width: 360px; margin-inline: auto; }
+}

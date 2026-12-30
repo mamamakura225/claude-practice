@@ -53,6 +53,12 @@ export function affinityLevel(value) {
   };
 }
 
+// なかよし最大のあとは 10 ごとに「きずなの ほし」が1つ。保存せず affinity から導く。最大の前は null
+export function bondStars(value) {
+  const over = (Number(value) || 0) - AFFINITY_LEVELS.at(-1).min;
+  return over < 0 ? null : { stars: Math.floor(over / 10), toNext: 10 - (over % 10) };
+}
+
 // 全ご褒美に解放フラグ（unlocked）を付けて返す。ショップの解放リスト表示用。
 export function affinityRewards(value) {
   const current = affinityLevel(value).level;
