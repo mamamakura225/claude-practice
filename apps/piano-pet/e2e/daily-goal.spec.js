@@ -42,7 +42,8 @@ test.describe('目標回数の調整（#238）', () => {
     await expect(page.locator('#statGoalMsg')).toHaveText('もくひょう たっせい！🎉');
     await expect(page.locator('#goalBlock')).toHaveClass(/goal-block--done/);
     await expect(page.locator('#statGoalbar')).toHaveAttribute('aria-valuenow', '5');
-    await expect(page.locator('#statGoalFill')).toHaveAttribute('style', /width:\s*100%/);
+    await expect(page.locator('#statGoalbar .goal-paw')).toHaveCount(5);
+    await expect(page.locator('#statGoalbar .goal-paw.is-on')).toHaveCount(5);
     await expect(page.locator('#statCoins')).toHaveText('5');   // 達成ボーナスは10回で固定
   });
 

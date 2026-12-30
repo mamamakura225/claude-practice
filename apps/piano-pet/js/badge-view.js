@@ -13,12 +13,16 @@ const SOON_MAX = 3;
 let openId = null;
 let arrived = [];   // この表示で知らせる新着の id
 
-function soonMarkup(list, progress) {
-  const items = list
-    .filter((b) => !b.earned && !b.best && !NOT_SOON.has(b.id) && progress[b.id].have > 0 && progress[b.id].have < progress[b.id].need)
+// 近い順の累計型バッジ（「もうすぐ！」とホームの「つぎの おたのしみ」で共通）
+export function soonBadges(state, progress = badgeProgress(state)) {
+  return badgesWithStatus(state)
+    .filter((b) => !b.earned && !b.best && !NOT_SOON.has(b.id) && !HIDDEN_UNTIL_EARNED.has(b.id)
+      && progress[b.id].have > 0 && progress[b.id].have < progress[b.id].need)
     .map((b) => ({ ...b, ...progress[b.id] }))
-    .sort((a, b) => b.have / b.need - a.have / a.need)
-    .slice(0, SOON_MAX);
+    .sort((a, b) => b.have / b.need - a.have / a.need);
+}
+
+function soonMarkup(items) {
   if (!items.length) return '';
   return `<section><h2 class="badge-heading">もうすぐ！</h2><ul class="badge-soon">${items.map((b) => `
     <li class="badge-soon__item">
@@ -64,7 +68,7 @@ function draw(el) {
   const progress = badgeProgress(current);
   const list = badgesWithStatus(current).filter((b) => b.earned || !HIDDEN_UNTIL_EARNED.has(b.id));
   setText('badgesCount', `${earnedCount(current)} / ${list.length} こ ゲット！`);
-  el.innerHTML = arrivedMarkup() + soonMarkup(list, progress)
+  el.innerHTML = arrivedMarkup() + soonMarkup(soonBadges(current, progress).slice(0, SOON_MAX))
     + SHELVES.map((s) => shelfMarkup(s, list, progress)).join('');
   if (!el.dataset.bound) {
     el.dataset.bound = '1';

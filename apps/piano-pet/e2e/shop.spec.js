@@ -119,15 +119,18 @@ test.describe('えさと なかよし', () => {
     await expect(coins(page)).toHaveText('195');
     await expect(page.locator('#feedAffinity')).toHaveText('1');
     await page.click('.nav-btn[data-nav="home"]');
+    await page.click('#petName');
     await expect(page.locator('#statAffinity')).toHaveText('1');
   });
 
   test('なかよしレベルの名前・エンブレム・ごほうびの解放が表示される（#124）', async ({ page }) => {
     await seed(page, makeState({ pet: { affinity: 7 } }));   // Lv3「だいすき」
     await gotoHome(page);
+    await expect(page.locator('#catStage .cat__bond')).toBeVisible();
+    await page.click('#petName');
     await expect(page.locator('#statBondLevel')).toHaveText('3');
     await expect(page.locator('#statBondName')).toHaveText('だいすき');
-    await expect(page.locator('#catStage .cat__bond')).toBeVisible();
+    await page.keyboard.press('Escape');
 
     await page.click('.nav-btn[data-nav="shop"]');
     await expect(page.locator('#bondRewards .bond-reward')).toHaveCount(8);
@@ -290,7 +293,12 @@ test.describe('えさやりクリップ（#294）', () => {
   });
 
   test('クリップが読めないときは従来の静止ポップアップで閉じる', { tag: '@compat' }, async ({ page }) => {
-    await openShop(page);   // クリップは abort 済み
+    // WebKit の <video> には route の遮断が効かないことがあるので、無いファイルを指させる
+    await page.addInitScript(() => {
+      const src = Object.getOwnPropertyDescriptor(HTMLMediaElement.prototype, 'src');
+      Object.defineProperty(HTMLMediaElement.prototype, 'src', { ...src, set() { src.set.call(this, '/no-such-clip.mp4'); } });
+    });
+    await openShop(page);
     await page.click(feedBtn('fish'));
     await expect(popup(page)).toBeVisible();
     await expect(popup(page)).not.toHaveClass(IN_CLIP);

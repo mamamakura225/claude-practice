@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, openSettings, closeSettings, record } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, openSettings, closeSettings, record, expectStreak } from './helpers.js';
 
 // レッスン日（#393）。親ゲート内で登録すると練習した日になり、連続+1・コイン10。解除すれば元に戻る。
 // 報酬・連続の計算は単体テスト（game.test.js）、ここは app.js がそれを正しい経路で呼ぶことを見る。
@@ -19,7 +19,7 @@ test.describe('レッスン日の登録（#393）', () => {
     expect(delBox.width).toBeLessThanOrEqual(60);
     await closeSettings(page);
     await expect(page.locator('#statLessonToday')).toBeVisible();
-    await expect(page.locator('#statStreak')).toHaveText('1');
+    await expectStreak(page, 1);
     await expect(page.locator('#statCoins')).toHaveText('10');
 
     await page.reload();
@@ -31,7 +31,7 @@ test.describe('レッスン日の登録（#393）', () => {
     await expect(page.locator('#lessonList li')).toHaveCount(0);
     await closeSettings(page);
     await expect(page.locator('#statLessonToday')).toBeHidden();
-    await expect(page.locator('#statStreak')).toHaveText('0');
+    await expectStreak(page, 0);
     await expect(page.locator('#statCoins')).toHaveText('0');
   });
 
@@ -44,12 +44,12 @@ test.describe('レッスン日の登録（#393）', () => {
     }));
     await gotoHome(page);
     // 練習した日として連続に入り、コイン10が加わる（おやすみけんは減らない）
-    await expect(page.locator('#statStreak')).toHaveText('2');
+    await expectStreak(page, 2);
     await expect(page.locator('#statCoins')).toHaveText('13');
-    await expect(page.locator('#statFreezes')).toHaveText('0');
+    await expectStreak(page, undefined, 0);
 
     await record(page, 3);
-    await expect(page.locator('#statStreak')).toHaveText('3');
+    await expectStreak(page, 3);
   });
 
   test('開いたまま日付をまたいだ記録でも、先に来たレッスン日が連続・コインに入る', async ({ page }) => {
@@ -69,7 +69,7 @@ test.describe('レッスン日の登録（#393）', () => {
     const next = new Date(base); next.setDate(next.getDate() + 1);
     await page.clock.setSystemTime(next);
     await record(page, 3);
-    await expect(page.locator('#statStreak')).toHaveText('2');
+    await expectStreak(page, 2);
     await expect(page.locator('#statCoins')).toHaveText('16');
   });
 
@@ -82,11 +82,9 @@ test.describe('レッスン日の登録（#393）', () => {
     }));
     await gotoHome(page);
     // 今日のレッスンが取りこまれ、3日目の節目でお休み券が1枚
-    await expect(page.locator('#statStreak')).toHaveText('3');
-    await expect(page.locator('#statFreezes')).toHaveText('1');
+    await expectStreak(page, 3, 1);
 
     await record(page, 3);
-    await expect(page.locator('#statStreak')).toHaveText('3');
-    await expect(page.locator('#statFreezes')).toHaveText('1');
+    await expectStreak(page, 3, 1);
   });
 });

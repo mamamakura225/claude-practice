@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, openParent } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, openParent, expectStreak } from './helpers.js';
 
 // 開いたまま日付をまたいだときの、記録の二重計上と表示の更新（#428）。
 const NOON = new Date(); NOON.setHours(12, 0, 0, 0);
@@ -36,7 +36,7 @@ test.describe('日付またぎ（#428）', () => {
     await comeBack(page);
     await expect(page.locator('#statGoalCount')).toHaveText('0');
     await expect(page.locator('#statLessonToday')).toBeVisible();
-    await expect(page.locator('#statStreak')).toHaveText('2');   // レッスンびが連続に入る
+    await expectStreak(page, 2);   // レッスンびが連続に入る
   });
 
   test('日付をまたいで戻ると、書きかけの無い記録画面は今日になり、書きかけは残る', async ({ page }) => {

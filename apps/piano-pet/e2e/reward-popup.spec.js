@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, record } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, record, expectStreak, readLocal } from './helpers.js';
 
 // 記録後のごほうびのポップアップ：出る内容・順番・後始末（#323・#400）。
 // 「出た」は --show クラスで、「消えた」は toBeHidden() で見る。toBeVisible() は opacity を見ないので、
@@ -18,13 +18,13 @@ test.describe('ごほうびのポップアップ', () => {
     }));
     await fixRandom(page, 0.999);
     await gotoHome(page);
-    await expect(page.locator('#statFreezes')).toHaveText('1');
+    await expectStreak(page, undefined, 1);
     await record(page, 3);
 
     const freeze = page.locator('#freezePopup');
     await expect(coin(page)).toHaveClass(SHOWN);
     await expect(coin(page)).toBeHidden();
-    await expect(page.locator('#statFreezes')).toHaveText('0');
+    expect((await readLocal(page)).streak.freezes).toBe(0);
     await expect(freeze).toHaveClass(SHOWN);
     expect(await badge(page).evaluate((el) => el.classList.contains('coin-popup--show')),
       'お休み券の表示中はまだバッジを出さない').toBe(false);
@@ -34,6 +34,8 @@ test.describe('ごほうびのポップアップ', () => {
     await expect(badgeName(page)).toHaveText('また れんしゅうしたね');
     // 2枚目は消えたあとも残る文字で見る（遅い環境で表示の瞬間を取りこぼさない）
     await expect(badgeName(page)).toHaveText('いろいろな きょく', { timeout: 15000 });
+    await page.locator('#badgePopup').waitFor({ state: 'hidden', timeout: 15000 });
+    await expectStreak(page, undefined, 0);
   });
 
   test('きょうのおまけが当たると+3コインのポップアップが出る', async ({ page }) => {

@@ -35,6 +35,34 @@
   aspect-ratio: 1 / 1;
 }
 
+/* ホームは 412x740 で1画面に収まる大きさまで（下限200px・横向きと きせかえ中は別） */
+@media (min-height: 600px) {
+  .view-body--home:not(.is-dressup) .cat,
+  .view-body--home:not(.is-dressup) .cat-video {
+    width: max(200px, min(80%, calc(100vh - 520px)));
+    width: max(200px, min(80%, calc(100svh - 520px)));
+  }
+}
+
+.welcome-msg {
+  position: absolute;
+  top: 0;
+  left: 50%;
+  transform: translateX(-50%);
+  z-index: 7;
+  padding: 4px 14px;
+  border-radius: 999px;
+  background: var(--surface);
+  color: var(--pink-ink);
+  box-shadow: 0 4px 12px var(--shadow);
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  pointer-events: none;
+}
+.welcome-msg[hidden],
+.is-dressup .welcome-msg { display: none; }
+
 .cat-video {
   position: absolute;
   bottom: 0;
@@ -110,23 +138,27 @@ body.cat-clip-playing .coin-popup:not(#feedPopup) { background: transparent; }
   gap: 8px;
   justify-content: center;
   align-items: center;
-  margin-top: 4px;
+  margin-top: 0;
 }
 
 .btn-dressup,
 .btn-photo {
   font-family: 'Mochiy Pop One', sans-serif;
-  font-size: 0.95rem;
-  color: #fff;
-  background: var(--pink-fill);
+  font-size: 1.1rem;
+  color: var(--ink);
+  background: var(--surface);
   border: none;
   border-radius: 999px;
-  padding: 7px 18px;
-  box-shadow: 0 2px 0 #962a45;
+  min-width: 44px;
+  height: 44px;
+  box-shadow: 0 2px 8px var(--shadow);
   cursor: pointer;
 }
 
 .btn-dressup[aria-pressed="true"] {
+  padding: 0 16px;
+  font-size: 0.95rem;
+  color: #fff;
   background: #3a8527;
   box-shadow: 0 2px 0 #2a611c;
 }
@@ -211,7 +243,17 @@ body.cat-clip-playing .coin-popup:not(#feedPopup) { background: transparent; }
   font-size: 1.3rem;
   color: var(--pink-ink);
   margin-top: -8px;
+  min-height: 44px;
+  max-width: 100%;
+  padding: 0 16px;
+  border: none;
+  background: none;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  cursor: pointer;
 }
+.pet-name::after { content: ' ›'; }
 
 /* ----- 通常：呼吸（本体画像をふくらませて「生きてる感」を出す） ----- */
 .cat__body {

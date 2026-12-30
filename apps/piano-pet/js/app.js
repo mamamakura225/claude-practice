@@ -7,7 +7,7 @@ import {
 } from './record-screen.js';
 import { queueCloudPush, holdCloudPush, flushCloud, takeUnsentMark, resyncAndSettle, startCloudSync } from './cloud-sync.js';
 import {
-  todayStr, xpProgress, recomputeState, dailyProgress, mergeSameDaySessions, clampDailyGoal, checkBadges,
+  todayStr, recomputeState, dailyProgress, goalPaws, isAway, mergeSameDaySessions, clampDailyGoal, checkBadges,
 } from './game.js';
 import { catMarkup, moodForState, playReaction, playCelebrate, playHiss, preloadTier, prefetchNextTier, tierFromBond, catImageSrc, CAT_STYLES, normalizeStyle, itemLayer } from './cat-image.js';
 import { songTotals, normalizePraise, normalizeTempo } from './record-form.js';
@@ -162,7 +162,7 @@ function renderHome() {
 
   renderChildAvatar();
   renderStats();
-  renderStampHome();
+  renderTreat();
   renderSoundToggle();
   renderBadgeDot();
   renderLayerPanel();   // きせかえ編集中だけ中身を描き直す（非表示なら即 return・#270）
@@ -196,10 +196,10 @@ function renderDailyGoal() {
   setText('statGoalCount', goal.count);
   setText('statGoalTarget', target);              // 分母（○/N かい）を可変目標に追従
 
-  const fillEl = document.getElementById('statGoalFill');
-  if (fillEl) fillEl.style.width = `${Math.round(goal.ratio * 100)}%`;
   const barEl = document.getElementById('statGoalbar');
   if (barEl) {
+    const { n, filled } = goalPaws(goal.count, target);
+    barEl.innerHTML = Array.from({ length: n }, (_, i) => `<span class="goal-paw${i < filled ? ' is-on' : ''}"></span>`).join('');
     barEl.setAttribute('aria-valuemax', String(target));
     barEl.setAttribute('aria-valuenow', String(Math.min(goal.count, goal.goal)));
   }
@@ -210,38 +210,34 @@ function renderDailyGoal() {
   if (lessonEl) lessonEl.hidden = !state.pet.lessonDates.includes(todayStr());
 }
 
-// なかよしレベルと次レベルへの進捗（#124）
-function renderBond() {
-  const a = affinityLevel(affinity(state));
-  setText('statBondLevel', a.level);
-  setText('statBondName', a.name);
-  const fillEl = document.getElementById('statBondFill');
-  if (fillEl) fillEl.style.width = `${Math.round(a.ratio * 100)}%`;
-  const barEl = document.getElementById('statBondbar');
-  if (barEl) barEl.setAttribute('aria-valuenow', String(Math.round(a.ratio * 100)));
-  setText('statBondNext', a.isMax ? 'さいこうの なかよし！💖' : `つぎの レベルまで あと ${a.toNext}`);
-}
-
-// レベル・XPバー・コイン・ストリークの表示
+// 今日の目標・コイン・いっしょに ひいた ひ・おかえり
 function renderStats() {
   renderDailyGoal();
-  renderBond();
-
-  const { level, xpInLevel, xpPerLevel, toNextLevel } = xpProgress(state.pet.xp);
-
-  setText('statLevel', level);
-  setText('statToNext', `あと ${toNextLevel} かい で レベルアップ`);
   setText('statCoins', state.pet.coins);
-  setText('statStreak', state.streak.current);
-  setText('statFreezes', state.streak.freezes);
-  setText('statAffinity', affinity(state));
-
-  const pct = Math.round((xpInLevel / xpPerLevel) * 100);
-  const fillEl = document.getElementById('statXpFill');
-  if (fillEl) fillEl.style.width = `${pct}%`;
-  const barEl = document.getElementById('statXpbar');
-  if (barEl) barEl.setAttribute('aria-valuenow', String(pct));
+  const days = new Set(state.sessions.map((s) => s.date)).size;
+  const daysEl = document.getElementById('statDays');
+  if (daysEl) daysEl.innerHTML = days ? `いっしょに ひいた ひ <b>${days}</b>にち` : 'きょうが はじめての ひ';
+  const welcome = document.getElementById('welcomeMsg');
+  if (welcome) welcome.hidden = !isAway(state.sessions, todayStr());
 }
+
+// 「つぎの おたのしみ」とねこの名前の先（home-view.js・遅延読込）。読めなければ出さない
+const loadHome = () => import('./home-view.js');
+function renderTreat() {
+  loadHome().then((m) => m.renderTreat(document.getElementById('nextTreat'), state, todayStr())).catch(() => {});
+}
+document.getElementById('nextTreat')?.addEventListener('click', (e) => router.go(e.currentTarget.dataset.go));
+
+const petOverlayEl = document.getElementById('petOverlay');
+document.getElementById('petName')?.addEventListener('click', async () => {
+  const [home, dlg] = await Promise.all([loadHome(), loadDialog()]).catch(() => []);
+  if (!home || router.current !== 'home') return;   // 読込中に別の画面へ移った
+  home.renderPetDialog(document.getElementById('petPanel'), state);
+  dlg.openDialog(petOverlayEl);
+});
+petOverlayEl?.addEventListener('click', (e) => {
+  if (e.target.closest('[data-action="close-pet"]')) dialogMod.closeDialog(petOverlayEl);
+});
 
 // ===== 記録履歴画面 =====
 // 表示中の月（練習カレンダー・#236）。初期値は今月。前月/翌月ボタンで移動する。
@@ -298,8 +294,9 @@ const openCards = new Set();   // 次の描画でひらいておくカードの�
 
 async function renderHistory() {
   await loadHistory();
-  setText('historyStreakCurrent', state.streak.current);
+  setText('statStreak', state.streak.current);
   setText('historyStreakBest', state.streak.best);
+  setText('statFreezes', state.streak.freezes);
 
   renderChildAvatar();
   renderReviewCard();
@@ -481,19 +478,6 @@ async function renderStampBook() {
   else el.textContent = 'よみこめませんでした。アプリを ひらきなおしてね';
 }
 
-function renderStampHome() {
-  const link = document.getElementById('stampHomeLink');
-  if (!link) return;
-  if (!state.pet.stampBook.card) { link.hidden = true; return; }
-  loadStamp().then((mod) => {
-    const sum = mod.homeSummary(state, todayStr());
-    link.hidden = !sum;
-    if (!sum) return;
-    link.textContent = sum.text;
-    link.classList.toggle('stamp-home--ready', sum.ready);
-  }).catch(() => {});
-}
-
 let stampPressing = false;
 document.getElementById('stampBook')?.addEventListener('click', async (e) => {
   const btn = e.target.closest('.sb-press');
@@ -518,7 +502,6 @@ document.getElementById('stampBook')?.addEventListener('click', async (e) => {
     showBadgePopup(gained);
   }
 });
-document.getElementById('stampHomeLink')?.addEventListener('click', () => router.go('stamp'));
 
 let renderStampSettings = null;
 async function showStampSettings() {
@@ -827,7 +810,7 @@ async function toggleDressup() {
       () => state.pet.itemLayout,
       (layout) => commitState({ ...state, pet: { ...state.pet, itemLayout: layout } }),
     );
-    if (btn) { btn.textContent = '✅ できた！'; btn.setAttribute('aria-pressed', 'true'); }
+    if (btn) { btn.textContent = '✅ できた！'; btn.setAttribute('aria-pressed', 'true'); btn.removeAttribute('aria-label'); }
     if (picker) { renderStylePicker(); picker.hidden = false; }   // 猫スタイル選択（#66）
     if (layerPanel) { layerPanel.hidden = false; renderLayerPanel(); }   // まえ／うしろ（#270）
     stage.closest('.view-body')?.classList.add('is-dressup');   // 記録ボタンの固定を外す（#399）
@@ -835,7 +818,7 @@ async function toggleDressup() {
     stage.classList.remove('cat-stage--editing');
     dressupDisable?.();
     dressupDisable = null;
-    if (btn) { btn.textContent = '👗 きせかえ'; btn.setAttribute('aria-pressed', 'false'); }
+    if (btn) { btn.textContent = '👗'; btn.setAttribute('aria-pressed', 'false'); btn.setAttribute('aria-label', 'きせかえ'); }
     if (picker) picker.hidden = true;
     if (layerPanel) layerPanel.hidden = true;
     stage.closest('.view-body')?.classList.remove('is-dressup');

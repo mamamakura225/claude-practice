@@ -1,4 +1,4 @@
-import { test, expect, session, makeState, seed, readLocal, importJson, backupOf, record, ymd, openSettings, openHistoryCard } from './helpers.js';
+import { test, expect, session, makeState, seed, readLocal, importJson, backupOf, record, ymd, openSettings, openHistoryCard, expectStreak } from './helpers.js';
 
 // クラウド同期の取り込み経路（#142 初回 / #242 復帰時 resync / realtime）。
 // ./js/cloud.js への**リクエストを差し替えて偽モジュールを配り**、app.js の実経路を通す（アプリには手を入れない）。
@@ -140,7 +140,7 @@ test.describe('クラウド同期の取り込み', () => {
     }));
 
     await expect(page.locator('#statCoins')).toHaveText('17');
-    await expect(page.locator('#statStreak')).toHaveText('1');
+    await expectStreak(page, 1);
     const st = await readLocal(page);
     expect(st.sessions[0].totalCount).toBe(12);
     expect(st.settings.soundOn).toBe(true);   // 端末ローカル設定はクラウドに無いので保持される

@@ -27,11 +27,11 @@ export function primeCatVideo(kind = 'record') {
   });
 }
 
-// 記録直後の猫の演出を出し分ける。優先順位は 目標達成 > 節目 > 通常の確率。
+// 記録直後の猫の演出を出し分ける。優先順位は 目標達成・おかえり（returned） > 節目 > 通常の確率。
 // 目標にはじめて届いた記録は必ず動画、それ以外の通常記録だけ確率で動画を差し込む（節目は
 // 既存の playCelebrate を温存）。動画が出せなければ既存のCSS演出にフォールバックする（#227）。
 // isHome(): いまホームを表示しているか（読み込みを待つ間に離れたらクリップを畳む・#428）
-export function celebrateRecord({ leveled, badgeCount, streakCurrent, streakAdvanced, goalReached, isHome }) {
+export function celebrateRecord({ leveled, badgeCount, streakCurrent, streakAdvanced, goalReached, returned, isHome }) {
   // 連続日数は「その値であるあいだ」ずっと真になる状態なので、`leveled` / `badgeCount` と同じく
   // **この記録で節目に到達したか**で見る。状態のまま見ると節目の日は全記録が節目扱いになり、
   // その日はクリップが一本も出なくなる（#305）。
@@ -43,7 +43,7 @@ export function celebrateRecord({ leveled, badgeCount, streakCurrent, streakAdva
     return milestone ? playCelebrate(catEl) : playHappy(catEl);
   };
   const level = affinityLevel(affinity(state)).level;
-  const wantVideo = goalReached || (!milestone && Math.random() < recordClipChance(level));
+  const wantVideo = goalReached || returned || (!milestone && Math.random() < recordClipChance(level));
   // 戻り値＝ポップアップを出してよい合図。動画のときは見終わるまで待つ（#400）
   if (!wantVideo || !catVideoPromise) { fallback(); return Promise.resolve(); }
   return new Promise((resolve) => {
@@ -61,6 +61,10 @@ export function celebrateRecord({ leveled, badgeCount, streakCurrent, streakAdva
 // ごほうびのポップアップを 2.2秒おきに順番に出す
 export function playRewardPopups(steps) {
   steps.filter(Boolean).forEach((show, i) => setTimeout(show, i * 2200));
+}
+
+export function showWelcomePopup() {
+  showPopup(document.getElementById('welcomePopup'), 2000);
 }
 
 // ポップアップ共通の単発表示。duration 後にフェードアウトし、transitionend で hidden に戻す。

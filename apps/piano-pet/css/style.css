@@ -280,12 +280,18 @@ body {
 }
 
 .view-body--home {
-  gap: 20px;
-  padding-top: 12px;
+  gap: 6px;
+  padding-top: 4px;
+  padding-bottom: 12px;
+}
+#view-home .app-header {
+  min-height: 64px;
+  padding-top: 10px;
+  padding-bottom: 10px;
 }
 /* 猫画像の下の余白ぶん名前を寄せる（きせかえ中は枠と重なるので外す） */
 .view-body--home:not(.is-dressup) > .cat-stage-wrap {
-  margin-bottom: -20px;
+  margin-bottom: -12px;
 }
 
 /* ===== ホーム統計パネル ===== */
@@ -294,21 +300,38 @@ body {
   max-width: 360px;
   display: flex;
   flex-direction: column;
-  gap: 16px;
+  gap: 6px;
 }
 
-.level-block {
-  background: var(--surface);
-  border-radius: 18px;
-  padding: 14px 18px;
-  box-shadow: 0 4px 12px var(--shadow);
+.header-coin {
+  position: relative;
+  flex-shrink: 0;
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-height: 36px;
+  padding: 0 12px;
+  border-radius: 999px;
+  background: rgba(255, 255, 255, 0.55);
+  font-weight: 700;
+  white-space: nowrap;
+}
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .level-line {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 10px;
+  flex-wrap: wrap;
+  gap: 4px 10px;
   margin-bottom: 10px;
 }
 
@@ -325,6 +348,8 @@ body {
   color: var(--text-sub);
 }
 
+.pet-stat { width: 100%; }
+
 .xpbar {
   height: 18px;
   background: var(--pink-soft);
@@ -334,35 +359,11 @@ body {
 
 .xpbar-fill {
   height: 100%;
-  width: 0%;
   border-radius: 999px;
   background: linear-gradient(90deg, #ffd06a, var(--pink-deep));
-  transition: width 0.5s ease;
 }
 
 /* ----- なかよしレベル（#124） ----- */
-.bond-block {
-  background: var(--surface);
-  border-radius: 18px;
-  padding: 14px 18px;
-  box-shadow: 0 4px 12px var(--shadow);
-}
-
-.bond-line {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.bond-badge {
-  font-family: 'Mochiy Pop One', sans-serif;
-  font-size: 1.05rem;
-  color: var(--pink-ink);
-  white-space: nowrap;
-}
-
 .bond-name {
   font-family: 'Mochiy Pop One', sans-serif;
   font-size: 0.85rem;
@@ -378,10 +379,8 @@ body {
 
 .bondbar-fill {
   height: 100%;
-  width: 0%;
   border-radius: 999px;
   background: linear-gradient(90deg, #ff9ec4, #ff5d7a);
-  transition: width 0.5s ease;
 }
 
 .bond-next {
@@ -394,7 +393,7 @@ body {
 .goal-block {
   background: var(--surface);
   border-radius: 18px;
-  padding: 14px 18px;
+  padding: 8px 16px;
   box-shadow: 0 4px 12px var(--shadow);
 }
 
@@ -402,7 +401,7 @@ body {
   display: flex;
   align-items: baseline;
   justify-content: space-between;
-  margin-bottom: 8px;
+  margin-bottom: 4px;
 }
 
 .goal-label {
@@ -422,23 +421,32 @@ body {
   color: var(--pink-ink);
 }
 
-.goalbar {
-  height: 18px;
-  background: var(--pink-soft);
-  border-radius: 999px;
-  overflow: hidden;
+.goal-paws {
+  display: flex;
+  justify-content: center;
+  gap: 2px;
 }
 
-.goalbar-fill {
-  height: 100%;
-  width: 0%;
-  border-radius: 999px;
-  background: linear-gradient(90deg, #8fd694, #4caf7d);
-  transition: width 0.5s ease;
+.goal-paw {
+  flex: 1;
+  max-width: 24px;
+  aspect-ratio: 1;
+  display: grid;
+  place-items: center;
+  border: 2px dashed var(--text-sub);
+  border-radius: 50%;
+  font-size: 0.8rem;
+  line-height: 1;
 }
+
+.goal-paw.is-on {
+  border: none;
+  background: var(--pink-deep);
+}
+.goal-paw.is-on::before { content: '🐾'; }
 
 .goal-msg {
-  margin: 8px 0 0;
+  margin: 4px 0 0;
   font-size: 0.82rem;
   font-weight: 700;
   color: var(--green-ink);
@@ -451,6 +459,50 @@ body {
 
 .goal-block--done .goal-msg {
   color: var(--coin-ink);
+}
+
+.days-together {
+  font-weight: 700;
+  font-size: 0.95rem;
+  line-height: 24px;
+  color: var(--ink);
+}
+.days-together b {
+  margin: 0 2px;
+  font-family: 'Mochiy Pop One', sans-serif;
+  font-weight: 400;
+  font-size: 1.6rem;
+  line-height: 1;
+  color: var(--pink-ink);
+}
+
+/* 高さを固定して、遅れて中身が入ってもずれないようにする */
+.next-treat {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  height: 60px;
+  padding: 2px 12px;
+  border: 2px solid var(--pink-soft);
+  border-radius: 18px;
+  background: var(--surface);
+  color: var(--ink);
+  font-family: 'Noto Sans JP', sans-serif;
+  cursor: pointer;
+}
+.next-treat--empty { visibility: hidden; }
+.next-treat .paw { display: inline-block; }
+.next-treat--ready { background: var(--pink-soft); }
+.next-treat__label { font-size: 0.72rem; font-weight: 700; color: var(--pink-ink); }
+.next-treat__text {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  font-size: 0.85rem;
+  font-weight: 700;
+  line-height: 1.3;
 }
 
 .settings-divider {
@@ -492,14 +544,8 @@ body {
   font-weight: 700;
 }
 
-.stat-cards {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 14px;
-}
-
 .stat-card {
-  flex: 1 1 calc(50% - 7px);
+  flex: 1;
   min-width: 0;
   background: var(--surface);
   border-radius: 18px;
@@ -522,20 +568,12 @@ body {
   color: var(--ink);
 }
 
-.stat-card--coin .stat-value {
-  color: var(--coin-ink);
-}
-
 .stat-card--streak .stat-value {
   color: var(--streak-ink);
 }
 
 .stat-card--freeze .stat-value {
   color: var(--freeze-ink);
-}
-
-.stat-card--affinity .stat-value {
-  color: var(--pink-ink);
 }
 
 .stat-label {
@@ -1142,7 +1180,7 @@ body {
 .lesson-list { list-style: none; margin: 8px 0 0; padding: 0; display: grid; gap: 6px; width: 100%; }
 .lesson-list li { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
 .lesson-list .lesson-del { flex: 0 0 44px; width: 44px; min-height: 44px; padding: 0; }
-.lesson-today { margin: 4px 0 0; font-weight: 700; color: var(--pink-deep); }
+.lesson-today { margin: 0; font-weight: 700; color: var(--pink-ink); }
 .cal-cell[data-level="1"] { background: var(--heat-1); }
 .cal-cell[data-level="2"] { background: var(--heat-2); }
 .cal-cell[data-level="3"] { background: var(--pink-fill); }
@@ -1871,17 +1909,6 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
 .sb-cell--peta .sb-stamp { animation: sb-in 0.7s ease-out; }
 .sb-done { width: 100%; max-width: 360px; text-align: left; font-weight: 700; }
 .sb-done ul { padding-left: 1.2em; }
-.stamp-home {
-  margin-top: 8px;
-  width: 100%;
-  border: none;
-  border-radius: 12px;
-  padding: 8px;
-  background: var(--surface-soft);
-  color: var(--ink);
-  font: 700 0.85rem 'Noto Sans JP', sans-serif;
-}
-.stamp-home--ready { background: var(--pink-soft); color: var(--pink-ink); }
 .stamp-emoji { display: flex; flex-wrap: wrap; gap: 6px; margin: 10px 0; }
 .stamp-emoji__btn {
   width: 44px;
@@ -2054,11 +2081,6 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
   }
   .stamp-cell.is-next {
     animation: none;
-  }
-  .xpbar-fill,
-  .bondbar-fill,
-  .goalbar-fill {
-    transition: none;
   }
 }
 
