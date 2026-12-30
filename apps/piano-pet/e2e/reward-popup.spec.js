@@ -121,7 +121,7 @@ test.describe('動画とポップアップの順番（#400）', () => {
     await seed(page, makeState({
       pet: { xp: 8, coins: 8 },
       streak: { current: 1, best: 1, lastPracticeDate: ymd(1) },
-      badges: ['first_practice', 'practice_again'],
+      badges: ['first_practice', 'practice_again', 'week_3'],   // 今日の記録で「7にちで 3にち」が付くと節目になる
       sessions: [session(3, 4), session(1, 4)],
     }));
     await fixRandom(page, 0);

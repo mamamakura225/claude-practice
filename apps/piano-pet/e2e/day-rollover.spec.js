@@ -52,6 +52,7 @@ test.describe('日付またぎ（#428）', () => {
     await comeBack(page);
     await expect(page.locator('#recordDate')).toHaveValue(ymd(-1));
     await expect(page.locator('#recordTotal')).toHaveText('1');
+    await expect(page.locator('#recordDate')).toHaveAttribute('max', ymd(-2));   // 今日を選べる
     // 欄を開かなくても、昨日の日付で記録することが分かる
     await expect(page.locator('#parentDateLabel')).toBeVisible();
   });

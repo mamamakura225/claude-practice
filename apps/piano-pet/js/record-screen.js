@@ -177,6 +177,7 @@ parentEl?.addEventListener('toggle', syncBarPin);
 
 // 必要なら開き（勝手に閉じない）、今日以外は閉じていても日付が分かるようにする
 export function syncParentPanel() {
+  if (recordDateEl) recordDateEl.max = todayStr();   // 書きかけのまま日付をまたいでも今日を選べる
   if (parentEl && needsParent()) parentEl.open = true;
   const label = document.getElementById('parentDateLabel');
   if (!label) return;

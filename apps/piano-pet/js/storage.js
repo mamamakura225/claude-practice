@@ -87,7 +87,7 @@ function asObject(value) {
 
 // 実在する YYYY-MM-DD か。書式だけ正しい日付（2026-11-00 等）は、連続日数の計算（game.js prevDay の
 // toISOString）が RangeError になり、記録の保存ごと止まる（#428）。
-function isDate(v) {
+export function isDate(v) {
   if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false;
   const d = new Date(`${v}T00:00:00Z`);
   return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v);
@@ -302,6 +302,7 @@ export function mergeSessionsKeepLarger(localSessions, cloudSessions, deletedDat
 //   - sessions: mergeSessionsKeepLarger（keep-larger）
 //   - inventory: 重複 ID を除いた union（所有は単調増加）
 //   - equippedItems: 両端末の union のうちマージ後 inventory に含まれるものだけ
+//   - badges: union（recomputeState が取り直し、引き継ぐぶんだけが残る）
 //   - pet.affinity / pet.foodSpent / pet.coinGrant: sessions から導出されない累積値なので max
 // pet.coins/xp/level・streak・badges は sessions から導出されるため、呼び出し側で
 // recomputeState を通して再計算する（このモジュールは game ロジックに依存しない）。
@@ -323,6 +324,7 @@ export function mergeCloudInitial(local, cloud) {
   return normalizeState({
     ...l,
     inventory,
+    badges: union(l.badges, c.badges),
     deletedDates,
     sessions: mergeSessionsKeepLarger(l.sessions, c.sessions, deletedDates),
     pet: {

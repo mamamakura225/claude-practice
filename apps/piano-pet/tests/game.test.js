@@ -789,14 +789,14 @@ describe('checkBadges（#309・11種追加）', () => {
     });
   });
 
-  it('recomputeState 経由でも取得し、資格を失えば剥がれる', () => {
+  it('recomputeState 経由でも取得し、記録が減っても剥がれない（間隔で決まるバッジ・#462）', () => {
     const sessions = ['2026-02-01', '2026-02-05', '2026-02-06', '2026-02-07']
       .map((date) => ({ date, totalCount: 10, tempo: 'fast' }));
     const live = recomputeState({ ...baseState(), sessions }, 0);
     expect(live.badges).toContain('comeback');
 
     const after = recomputeState({ ...live, sessions: sessions.slice(0, 2) }, 0);
-    expect(after.badges).not.toContain('comeback');
+    expect(after.badges).toContain('comeback');
   });
 });
 

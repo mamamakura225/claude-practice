@@ -37,6 +37,7 @@
 | `piano-pet-backup-before-restore:meta` | `{account, doc, at}` | 上の退避の素性（#398） |
 | `piano-pet-backup-before-migrate` | State JSON | がぞくコードへの移行直前の自動退避（#233） |
 | `pp-theme` | `'light'` \| `'dark'` \| `'auto'` | 画面のあかるさ（#151） |
+| `<アカウントキー>:badges-seen` | `string[]` | 画面で見たバッジ id（#462・[features.md](./features.md#バッジ実績)） |
 | `<アカウントキー>:stamp-draft` | `{ date, stamps: string[] }` | 当日のスタンプ下書き（#164・[下記](#スタンプ下書きstamp-draft)） |
 
 #### スタンプ下書き（stamp-draft）
@@ -283,7 +284,7 @@
 | `pet.lessonDates` / `pet.lessonRemoved` | 「登録の union − 墓標の union」／墓標は union（`mergeLessonDates`・#393） | 解除した登録が他端末から戻らないように |
 | `pet.stampBook`（#409） | `done` は `id` で union、`pressed` は union。`card` は相手側で `done` なら捨て、両側にあれば `id` の新しい方、同じ `id` ならローカル | 押した・あげた は取り消さない操作。終わったカードを戻すと同じごほうびを二度もらう |
 | 上記以外の `pet`（`name`/`dailyGoal`/`catStyle`/`childName`/`childAvatar`）・`settings` | **ローカル** | — |
-| `pet.coins`/`xp`/`level`・`streak`・`badges` | `recomputeState` で出し直す | sessions が唯一の正 |
+| `pet.coins`/`xp`/`level`・`streak`・`badges` | `recomputeState` で出し直す | sessions が唯一の正。`badges` は両端末の union を渡し、間隔で決まるものだけ引き継ぐ（[features.md](./features.md#バッジ実績)） |
 
 **設計判断（topic_1780534255497）**：同日衝突は **keep-larger**。水増しは取り消せず気づきにくいので、無損失（合算）より優先した。合算するには記録ID か vector clock が要る。
 

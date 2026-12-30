@@ -1701,56 +1701,120 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
   color: var(--pink-ink);
 }
 
-.badge-grid {
+.badge-book {
   width: 100%;
-  max-width: 360px;
+  max-width: 600px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.badge-heading {
+  display: flex;
+  justify-content: space-between;
+  margin: 0 0 8px;
+  font-size: 0.95rem;
+}
+
+.badge-grid {
   display: grid;
-  grid-template-columns: repeat(2, 1fr);
-  gap: 14px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+@media (min-width: 700px) {
+  .badge-grid { grid-template-columns: repeat(5, minmax(0, 1fr)); }
 }
 
 .badge-card {
+  min-height: 88px;
+  border: 2px solid transparent;
+  border-radius: 16px;
+  padding: 10px 4px 8px;
   background: var(--surface);
-  border-radius: 18px;
-  padding: 18px 12px 14px;
   box-shadow: 0 4px 12px var(--shadow);
   display: flex;
   flex-direction: column;
   align-items: center;
   gap: 6px;
-  text-align: center;
+  cursor: pointer;
 }
+.badge-card[aria-expanded="true"] { border-color: var(--pink-fill); }
 
 .badge-card__icon {
-  font-size: 2.6rem;
-  line-height: 1;
+  font-size: 2rem;
+  line-height: 1.1;
 }
 
 .badge-card__name {
-  font-family: 'Mochiy Pop One', sans-serif;
-  font-size: 0.9rem;
+  font-size: 0.72rem;
+  font-weight: 700;
   color: var(--ink);
 }
 
-.badge-card__desc {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-muted);
-}
-
+/* まだのバッジは絵だけ薄くする（文字は AA のまま） */
 .badge-card--locked {
   background: var(--surface-mute);
   box-shadow: none;
 }
-
 .badge-card--locked .badge-card__icon {
   filter: grayscale(1);
   opacity: 0.45;
 }
 
-.badge-card--locked .badge-card__name {
-  color: var(--text-muted);
+.badge-detail,
+.badge-arrived,
+.badge-soon__item {
+  background: var(--surface);
+  border-radius: 16px;
+  padding: 10px 12px;
+  box-shadow: 0 4px 12px var(--shadow);
+  font-weight: 700;
+  font-size: 0.85rem;
 }
+.badge-detail { margin-top: 8px; text-align: center; }
+.badge-detail p { margin: 4px 0 0; }
+.badge-arrived { border: 2px solid var(--pink-fill); text-align: center; }
+.badge-arrived p { margin: 0; }
+.badge-arrived__icons { font-size: 1.8rem; }
+
+.badge-soon {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.badge-soon__item {
+  display: grid;
+  grid-template-columns: auto 1fr auto;
+  align-items: center;
+  gap: 4px 10px;
+}
+.badge-soon__icon { grid-row: span 2; font-size: 1.8rem; }
+.badge-soon__left { color: var(--pink-ink); }
+.badge-soon__bar {
+  grid-column: 2 / -1;
+  height: 8px;
+  border-radius: 999px;
+  background: var(--pink-soft);
+  overflow: hidden;
+}
+.badge-soon__bar i { display: block; height: 100%; background: var(--pink-fill); }
+
+.nav-btn.has-new { position: relative; }
+.nav-btn.has-new::after {
+  content: '';
+  position: absolute;
+  top: 8px;
+  left: calc(50% + 10px);
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  background: var(--pink-fill);
+}
+/* 「ごほうびを あげた」（せってい z60）の上にも告知が出るように */
+#badgePopup { z-index: 65; }
 
 /* ===== ねこスタンプちょう（#409） ===== */
 .view-body--stamp { justify-content: flex-start; gap: 18px; }
