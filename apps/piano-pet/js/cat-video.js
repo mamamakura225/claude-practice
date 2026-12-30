@@ -164,7 +164,7 @@ async function startClip(host, getSrc, timeoutMs = PLAY_TIMEOUT_MS) {
   if (!video.canPlayType('video/mp4')) return null;
 
   const gen = host._clipGen = (host._clipGen || 0) + 1;
-  // 前のクリップの「見終わった」通知は捨てずに流す（捨てると前の記録のポップアップが出ない・#400）
+  // 前のクリップの「見終わった」通知は捨てずに流す（捨てると前の記録の ごほうびが出ない・#400）
   const prevDone = host._clipSettled ? null : host._clipDone;
   teardown(host);
   host._clipSettled = false;
@@ -211,10 +211,10 @@ export async function tryPlay(style, onDone) {
   const clip = await startClip(host, () => pickClip(style).src);
   if (!clip) return false;
   const { video, gen } = clip;
-  host._clipDone = onDone ?? null;   // 見終わる／スキップで呼ぶ（ごほうびのポップアップはその後に出す・#400）
+  host._clipDone = onDone ?? null;   // 見終わる／スキップで呼ぶ（ごほうびはその後に出す・#400）
 
   host.classList.add('cat-video--show');
-  document.body.classList.add('cat-clip-playing');   // 前の記録のポップアップが重なったときはクリップの裏へ（#400）
+  document.body.classList.add('cat-clip-playing');   // お知らせが重なったときはクリップの裏へ（#400）
   // #296: 1本が短くて見逃すので、2回ループしてから畳む。video.loop は使わない
   // （ended が飛ばず終了検知・世代管理が崩れる）。明示的に1回だけ巻き戻す。
   let looped = false;

@@ -12,9 +12,7 @@ import { playSound, playStamp } from './sound.js';
 import { newlyEarned } from './badges.js';
 import { track } from './analytics.js';
 import { flushCloud } from './cloud-sync.js';
-import {
-  celebrateRecord, playRewardPopups, showWelcomePopup, showCoinPopup, showBadgePopup, showBonusPopup, showFreezePopup,
-} from './popups.js';
+import { celebrateRecord, initRewards, holdReward, dropReward } from './popups.js';
 
 // app.js から受け取るもの（initRecordScreen）
 let router = null;
@@ -24,6 +22,7 @@ let jumpToRecord = null;
 let isUnsaved = null;   // 端末への保存に失敗したままか（app.js の persist）
 export function initRecordScreen(deps) {
   ({ router, markNav, renderHistory, jumpToRecord, isUnsaved } = deps);
+  initRewards({ isHome: () => router.current === 'home', goStamp: () => router.go('stamp'), goal: currentGoal });
 }
 
 // 既知の曲すべてに衝突回避込みで色を割り当てた Map を返す（#165）。
@@ -490,7 +489,7 @@ export function startRecordOn(date) {
   applyRecordDate();
 }
 
-// 記録の確定：保存・送信 → ホームへ → お祝い → ごほうびのポップアップ。
+// 記録の確定：保存・送信 → ホームへ → お祝い → ごほうびの1枚。
 // 全再計算で確定した記録（同日統合 #186・過去日挿入 #260 等）は報酬の内訳が無いので、コインは前後の差を出す。
 // increased: その日の回数が増えた記録か（同じ内容の再送信・減らした修正は false・#396）
 function finishRecord(newState, totalCount, {
@@ -501,6 +500,7 @@ function finishRecord(newState, totalCount, {
   commitState(newState);
   flushCloud();                   // 記録確定はバッチ境界。debounce を待たず即送信（#146）
   track('practice_recorded', { totalCount }); // 回数のみ・曲名は送らない
+  const deliver = holdReward();   // ホームへ移る前に。前の記録のぶんを先に出さない
   router.go('home');
   const gainedBadges = newlyEarned(prev.badges, newState.badges);
   const leveled = newState.pet.level > prev.pet.level;
@@ -520,15 +520,15 @@ function finishRecord(newState, totalCount, {
       isHome: () => router.current === 'home',
     })
     : Promise.resolve();
-  playSound('record', state);   // 記録完了（レベルアップ音はコインのポップアップと一緒に鳴る）
-  // コイン→おまけ→お休み券→バッジの順（#400）
-  ready.then(() => playRewardPopups([
-    returned && showWelcomePopup,
-    () => showCoinPopup({ coins, leveled, newLevel: newState.pet.level, fixed: !increased && !leveled }),
-    bonus > 0 && (() => showBonusPopup(bonus)),
-    frozeDays > 0 && showFreezePopup,
-    gainedBadges.length && (() => showBadgePopup(gainedBadges)),
-  ]));
+  playSound('record', state);   // 記録完了（レベル・バッジの音は ごほうびの1枚と一緒に鳴る）
+  ready.then(() => deliver({
+    welcome: returned,
+    coins: increased || leveled ? coins : 0,   // 増えていない記録は祝わない（#396）
+    level: leveled ? newState.pet.level : 0,
+    bonus,
+    frozen: frozeDays > 0,
+    badges: gainedBadges,
+  }));
   resetRecordForm();
 }
 
@@ -562,6 +562,7 @@ function submitRecord(event) {
     // 日付を動かしたら元の日付は墓標へ（#358）
     const moved = date !== editingDate;
     const deletedDates = moved ? [...new Set([...state.deletedDates, editingDate])] : state.deletedDates;
+    dropReward();
     commitState(recomputed({ sessions, deletedDates }));
     resetRecordForm();
     // 日付を変えたら直した記録へ（#401）
@@ -582,6 +583,7 @@ function submitRecord(event) {
     const mergedSongs = combineSongs(whole ? songs : [...existing.songs, ...songs]);
     const mergedCount = whole ? totalCount : existing.totalCount + totalCount;
     const sessions = state.sessions.map((s) => (s === existing ? { ...s, songs: mergedSongs, totalCount: mergedCount } : s));
+    if (mergedCount < existing.totalCount) dropReward();   // 減らしたら、前のぶんは祝わない
     finishRecord(recomputed({ sessions }), mergedCount, { increased: mergedCount > existing.totalCount });
     return;
   }

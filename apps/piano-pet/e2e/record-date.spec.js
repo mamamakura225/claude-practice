@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, addSong, record, skipCoinPopup, openHistoryCard, openParent, expectStreak } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, addSong, record, closeReward, openHistoryCard, openParent, expectStreak } from './helpers.js';
 
 // 記録フォームの日付欄（#273）。当日の記録画面は当日ぶんから復元する（#186）ので、日付だけ過去日へ
 // 変えたときに当日ぶんを持ち越すと、過去日の記録として二重に計上される。
@@ -18,7 +18,7 @@ test.describe('記録フォームの日付変更', () => {
   test('過去日に変えると当日ぶんを持ち越さず、空のままでは記録できない。今日へ戻せば復元される', async ({ page }) => {
     await boot(page);
     await record(page, 5);
-    await skipCoinPopup(page);
+    await closeReward(page);
 
     await open(page);
     await expect(total(page)).toHaveText('5');   // 当日ぶんの復元
@@ -40,7 +40,7 @@ test.describe('記録フォームの日付変更', () => {
   test('過去日には過去日ぶんだけが記録される', async ({ page }) => {
     await boot(page);
     await record(page, 5);
-    await skipCoinPopup(page);
+    await closeReward(page);
 
     await open(page);
     await openParent(page);
@@ -75,7 +75,7 @@ test.describe('記録フォームの日付変更', () => {
   test('今日の記録を別の日へ動かしたら、今日の記録画面に古い回数が戻らない（#428）', async ({ page }) => {
     await boot(page);
     await record(page, 5);
-    await skipCoinPopup(page);
+    await closeReward(page);
     await open(page);
     await expect(total(page)).toHaveText('5');   // 当日ぶんの復元（#186）
     await page.click('.nav-btn[data-nav="history"]');
@@ -107,6 +107,7 @@ test.describe('記録フォームの日付変更', () => {
     await page.click('#stampCard');
     await page.click('#recordSubmitBtn');
     await expect(page.locator('#view-home')).toBeVisible();
+    await closeReward(page);
     await expectStreak(page, 2);
     expect((await readLocal(page)).sessions.map((s) => s.date).sort()).toEqual([ymd(7), ymd(2), ymd(1)]);
   });

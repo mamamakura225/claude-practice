@@ -1,13 +1,9 @@
-// ===== ごほうびのポップアップ・バッジ告知・記録の演出（#441 で app.js から分けた） =====
+// ===== ごほうび・バッジ告知・記録の演出（#441 で app.js から分けた） =====
 // 記録の確定（app.js）・えさやり・購入から呼ばれる。app.js は import しない（ホームにいるかは引数で受け取る）。
 import { state } from './state.js';
 import { setText } from './html.js';
 import { playSound } from './sound.js';
-import { playCelebrate, playHappy } from './cat-image.js';
-import { affinity, affinityLevel, recordClipChance } from './feed.js';
-
-// 連続日数の節目（このどれかに到達したら特別演出）。日常のお祝いと差をつける（#81）。
-const STREAK_CELEBRATIONS = new Set([3, 7, 14, 30, 50, 100]);
+import { todayStr } from './game.js';
 
 // 記録・えさやり演出の動画モジュール（./cat-video.js・#227/#294）。記録ビューかショップへ入ったとき
 // idle で読み込み、現スタイルのクリップを prefetch する。押されるまで＝記録が確定するまで不要なので動的 import（#284）。
@@ -15,6 +11,7 @@ const STREAK_CELEBRATIONS = new Set([3, 7, 14, 30, 50, 100]);
 let catVideoPromise = null;
 export const catVideo = () => catVideoPromise;
 export function primeCatVideo(kind = 'record') {
+  if (kind === 'record') loadReward();   // ごほうびの1枚も先読み
   const primeKind = (m) => (kind === 'feed' ? m.primeFeed : m.prime)(state.pet.catStyle);
   if (catVideoPromise) { catVideoPromise.then((m) => m && primeKind(m)).catch(() => {}); return; }
   const load = () => import('./cat-video.js')
@@ -27,44 +24,46 @@ export function primeCatVideo(kind = 'record') {
   });
 }
 
-// 記録直後の猫の演出を出し分ける。優先順位は 目標達成・おかえり（returned） > 節目 > 通常の確率。
-// 目標にはじめて届いた記録は必ず動画、それ以外の通常記録だけ確率で動画を差し込む（節目は
-// 既存の playCelebrate を温存）。動画が出せなければ既存のCSS演出にフォールバックする（#227）。
-// isHome(): いまホームを表示しているか（読み込みを待つ間に離れたらクリップを畳む・#428）
-export function celebrateRecord({ leveled, badgeCount, streakCurrent, streakAdvanced, goalReached, returned, isHome }) {
-  // 連続日数は「その値であるあいだ」ずっと真になる状態なので、`leveled` / `badgeCount` と同じく
-  // **この記録で節目に到達したか**で見る。状態のまま見ると節目の日は全記録が節目扱いになり、
-  // その日はクリップが一本も出なくなる（#305）。
-  const milestone = leveled || badgeCount > 0 || (streakAdvanced && STREAK_CELEBRATIONS.has(streakCurrent));
-  // catEl は fallback の中で取り直す。動画待ち（最大〜3秒）の間にクラウド onSnapshot →
-  // renderHome() が挟まると #catStage は作り直され、先に掴んだノードは detach 済みになる。
-  const fallback = () => {
-    const catEl = document.querySelector('#catStage .cat');
-    return milestone ? playCelebrate(catEl) : playHappy(catEl);
+// 記録直後の猫の演出（中身は reward-view.js）。戻り値＝ごほうびを出してよい合図
+export async function celebrateRecord(info) {
+  const mod = await loadReward();
+  await mod?.celebrateRecord(info, catVideoPromise);
+}
+
+// 記録のごほうび（#464）。ホームで出せるまでためて、1枚にまとめる（reward-view.js）
+let rewardPromise = null;
+const loadReward = () => (rewardPromise ??= import('./reward-view.js').catch(() => (rewardPromise = null)));
+const pending = [];
+let waiting = 0;        // 動画を見終わるのを待っている記録の数
+let rewardNav = null;   // { isHome, goStamp, goal }
+export function initRewards(nav) { rewardNav = nav; }
+let dropped = 0;        // 捨てた回数。捨てる前の記録ぶんが あとから届いても ためない
+// 記録を消した・直したときは、ためたぶんを捨てる（もう無い コインやレベルを祝わない）
+export function dropReward() {
+  pending.length = 0;
+  dropped += 1;
+}
+// 記録の確定時に呼ぶ。戻り値に ごほうびを渡すと、出せるときに出す
+export function holdReward() {
+  waiting += 1;
+  const held = dropped;
+  return (reward) => {
+    waiting -= 1;
+    if (held === dropped) pending.push(reward);
+    showPendingReward();
   };
-  const level = affinityLevel(affinity(state)).level;
-  const wantVideo = goalReached || returned || (!milestone && Math.random() < recordClipChance(level));
-  // 戻り値＝ポップアップを出してよい合図。動画のときは見終わるまで待つ（#400）
-  if (!wantVideo || !catVideoPromise) { fallback(); return Promise.resolve(); }
-  return new Promise((resolve) => {
-    const noClip = () => { fallback(); resolve(); };
-    catVideoPromise.then((m) => {
-      if (!m) { noClip(); return; }
-      return m.tryPlay(state.pet.catStyle, resolve).then((ok) => {
-        if (!ok) noClip();
-        else if (!isHome()) m.stopClip(document.getElementById('catVideo'));   // 読み込みを待つ間にホームを離れた（#428）
-      });
-    }).catch(noClip);
-  });
 }
-
-// ごほうびのポップアップを 2.2秒おきに順番に出す
-export function playRewardPopups(steps) {
-  steps.filter(Boolean).forEach((show, i) => setTimeout(show, i * 2200));
-}
-
-export function showWelcomePopup() {
-  showPopup(document.getElementById('welcomePopup'), 2000);
+const canShow = () => !waiting && pending.length && rewardNav.isHome();
+const isPlain = (r) => !(r.welcome || r.coins || r.level || r.bonus || r.frozen || r.badges.length);
+export async function showPendingReward() {
+  if (!canShow()) return;
+  // 増えていない記録だけなら、これまでどおり自動で消える お知らせ
+  const plain = pending.every(isPlain);
+  const mod = plain ? null : await loadReward();
+  if (!canShow() || mod?.waitForDialogs(showPendingReward)) return;
+  const list = pending.splice(0);
+  if (mod) mod.showReward(list, { today: todayStr(), goal: rewardNav.goal(), goStamp: rewardNav.goStamp });
+  else showCoinPopup(list.reduce((sum, r) => sum + r.coins + r.bonus, 0));
 }
 
 // ポップアップ共通の単発表示。duration 後にフェードアウトし、transitionend で hidden に戻す。
@@ -139,21 +138,14 @@ function showPopup(popup, duration, onHidden) {
   return hide;   // duration を待たずに閉じる（えさやりクリップの終了・スキップ・#294）
 }
 
-export function showCoinPopup({ coins, leveled, newLevel, fixed = false }) {
+// コインだけのお知らせ（レッスン日の取りこみ・1枚が読めないとき）。0 は「きろくを なおしたよ」（#396）
+export function showCoinPopup(coins) {
   const popup = document.getElementById('coinPopup');
   if (!popup) return;
-  // 回数が増えていない再記録・減らした記録では「+0 コイン ゲット！」と祝わない（#396）
-  if (!fixed) playSound('coin', state);       // コイン獲得音（ポップアップ表示に同期）
-  setText('coinPopupIcon', fixed ? '✏️' : '🪙');
-  setText('coinPopupLabel', fixed ? 'きろくを なおしたよ' : 'コイン ゲット！');
-  document.getElementById('coinPopupAmount').hidden = fixed;
-  document.getElementById('coinPopupAmount').textContent = `+${coins}`;
-  const levelUpEl = document.getElementById('coinPopupLevelUp');
-  if (levelUpEl) {
-    levelUpEl.hidden = !leveled;
-    levelUpEl.textContent = leveled ? `レベル ${newLevel} に アップ！🎉` : '';
-  }
-  if (leveled) playSound('levelup', state);   // 表示と同時に鳴らす（動画のあとに出るので・#400）
+  if (coins) playSound('coin', state);
+  setText('coinPopupIcon', coins ? '🪙' : '✏️');
+  setText('coinPopupLabel', coins ? 'コイン ゲット！' : 'きろくを なおしたよ');
+  setText('coinPopupAmount', coins ? `+${coins}` : '');
   showPopup(popup, 2000);
 }
 
@@ -210,21 +202,4 @@ function showNextBadge() {
   setText('badgePopupName', b.name);
   playSound('levelup', state);
   showPopup(document.getElementById('badgePopup'), 2200, showNextBadge);
-}
-
-// きょうのおまけ（#148）：練習した日だけ低確率でもらえるプチ報酬のポップアップ
-export function showBonusPopup(amount) {
-  const popup = document.getElementById('bonusPopup');
-  if (!popup) return;
-  setText('bonusPopupAmount', `+${amount}`);
-  playSound('coin', state);
-  showPopup(popup, 2200);
-}
-
-// お休み券で連続を守ったときのポップアップ
-export function showFreezePopup() {
-  const popup = document.getElementById('freezePopup');
-  if (!popup) return;
-  playSound('coin', state);
-  showPopup(popup, 2200);
 }

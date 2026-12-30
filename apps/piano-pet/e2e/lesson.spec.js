@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, openSettings, closeSettings, record, expectStreak } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, openSettings, closeSettings, record, closeReward, expectStreak } from './helpers.js';
 
 // レッスン日（#393）。親ゲート内で登録すると練習した日になり、連続+1・コイン10。解除すれば元に戻る。
 // 報酬・連続の計算は単体テスト（game.test.js）、ここは app.js がそれを正しい経路で呼ぶことを見る。
@@ -49,6 +49,7 @@ test.describe('レッスン日の登録（#393）', () => {
     await expectStreak(page, undefined, 0);
 
     await record(page, 3);
+    await closeReward(page);
     await expectStreak(page, 3);
   });
 
@@ -69,6 +70,7 @@ test.describe('レッスン日の登録（#393）', () => {
     const next = new Date(base); next.setDate(next.getDate() + 1);
     await page.clock.setSystemTime(next);
     await record(page, 3);
+    await closeReward(page);
     await expectStreak(page, 2);
     await expect(page.locator('#statCoins')).toHaveText('16');
   });
@@ -85,6 +87,7 @@ test.describe('レッスン日の登録（#393）', () => {
     await expectStreak(page, 3, 1);
 
     await record(page, 3);
+    await closeReward(page);
     await expectStreak(page, 3, 1);
   });
 });
