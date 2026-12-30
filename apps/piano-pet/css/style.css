@@ -563,19 +563,69 @@ body {
   box-shadow: 0 2px 0 #962a45;
 }
 
-/* ===== 記録フォーム ===== */
+/* ===== 記録フォーム（曲8件でもスクロールなしで送信まで・#461） ===== */
+#view-record .app-header {
+  min-height: 60px;
+  padding-top: 8px;
+  padding-bottom: 8px;
+}
+
 .view-body--form {
   justify-content: flex-start;
-  gap: 18px;
+  padding: 4px 16px 0;
 }
 
 .record-form {
+  flex: 1;
   width: 100%;
   max-width: 360px;
   display: flex;
   flex-direction: column;
-  gap: 18px;
+  gap: 8px;
   text-align: left;
+}
+
+.record-parent__summary {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 10px;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--pink-ink);
+  cursor: pointer;
+  list-style: none;
+}
+.record-parent__summary::-webkit-details-marker { display: none; }
+.record-parent__summary::after { content: '▾'; }
+.record-parent[open] > .record-parent__summary::after { content: '▴'; }
+.record-parent__date { margin-right: auto; }
+.record-parent__body {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+/* 「もどす」「きろくする」の段。流れの中にあるので、末尾では何にも重ならない */
+.record-bar {
+  margin-top: auto;
+  padding: 8px 0 12px;
+  background: var(--cream);
+}
+.record-bar__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+/* 低い画面（横向き等）と、親の欄を開いたスタンプ入力（背が伸びてマスに被る）では固定しない */
+@media (min-height: 600px) {
+  .record-bar {
+    position: sticky;
+    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px));
+    z-index: 5;
+  }
+  .record-form.is-bar-unpinned .record-bar { position: static; }
 }
 
 .field {
@@ -607,19 +657,14 @@ body {
 }
 
 /* ----- 曲えらび ----- */
-.song-picker {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
 .song-chips {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
 }
 
-.song-chip {
+.song-chip,
+.song-more {
   font-family: 'Noto Sans JP', sans-serif;
   font-size: 0.95rem;
   font-weight: 700;
@@ -634,6 +679,15 @@ body {
   align-items: center;
   gap: 7px;
 }
+/* 長い曲名は1行で省略。半分幅までなので、最近の3曲＋「ほかの きょく」は2段に収まる */
+.song-chip { max-width: calc(50% - 4px); padding: 10px; font-size: 0.9rem; }
+.song-chip > span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.song-more { border-style: dashed; }
 
 /* チップの左に曲色のスウォッチ（曲ごとに色が違うことを示す・#122）。選択中の地・枠・文字色は app.js が曲の色で付ける */
 .song-chip::before {
@@ -649,12 +703,13 @@ body {
   box-shadow: inset 0 0 0 1px var(--song-fill);
 }
 
-.song-chip, .song-title, .song-collection__name { overflow-wrap: anywhere; }
-
+.song-title, .song-collection__name { overflow-wrap: anywhere; }
 
 .song-chip:active {
   transform: scale(0.96);
 }
+
+.song-add[hidden] { display: none; }
 
 .song-add {
   display: flex;
@@ -685,19 +740,19 @@ body {
 
 /* ----- スタンプカード ----- */
 .stamp-area {
-  margin-top: 14px;
+  margin-top: 8px;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 12px;
+  gap: 8px;
 }
 
 .stamp-card {
   width: 100%;
   display: grid;
-  grid-template-columns: repeat(5, 1fr);
+  grid-template-columns: repeat(var(--cols, 5), 1fr);
   gap: 8px;
-  padding: 14px;
+  padding: 10px;
   border: 2px solid var(--pink-soft);
   border-radius: 18px;
   background: var(--surface);
@@ -730,6 +785,19 @@ body {
 
 .stamp-cell.is-filled {
   border-style: solid;   /* 地と枠の色は app.js が曲の色で付ける */
+}
+
+.stamp-card.is-dense { gap: 4px; }
+.stamp-card.is-dense .stamp-cell { font-size: 1rem; border-radius: 8px; }
+
+/* 次に押すマス */
+.stamp-cell.is-next {
+  border: 3px solid var(--pink-deep);
+  animation: stamp-next 1.2s ease-in-out infinite;
+}
+
+@keyframes stamp-next {
+  50% { transform: scale(0.86); }
 }
 
 .stamp-cell.is-new {
@@ -776,15 +844,19 @@ body {
   cursor: pointer;
 }
 
+.btn-undo-stamp { flex-shrink: 0; min-height: 52px; }
+
 .btn-undo-stamp:active {
   transform: scale(0.97);
 }
 
 .btn-record--submit {
-  align-self: center;
+  flex: 1;
+  padding: 13px 16px;
 }
 
 .record-error {
+  margin: 0 0 6px;
   text-align: center;
   font-size: 0.85rem;
   font-weight: 700;
@@ -827,12 +899,14 @@ body {
 
 .batch-row {
   display: flex;
+  flex-wrap: wrap;
+  justify-content: flex-end;
   align-items: center;
   gap: 8px;
 }
 
 .batch-row__name {
-  flex: 1;
+  flex: 1 0 100%;   /* 曲名が読めるように1段ぜんぶ使う */
   min-width: 0;
 }
 
@@ -876,6 +950,12 @@ body {
 .stepper__value::-webkit-inner-spin-button {
   -webkit-appearance: none;
   margin: 0;
+}
+
+.batch-row__plus5 {
+  flex: 0 0 auto;
+  width: 44px;
+  font-size: 1rem;
 }
 
 .batch-row__del {
@@ -1908,6 +1988,9 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
   .stamp-cell.is-new {
     animation: stamp-fade 0.2s ease-out;
   }
+  .stamp-cell.is-next {
+    animation: none;
+  }
   .xpbar-fill,
   .bondbar-fill,
   .goalbar-fill {
@@ -2359,15 +2442,6 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
    低い画面（320x568・横向き）では きせかえ／しゃしん に重なるので固定しない。きせかえ中も外す */
 @media (min-height: 600px) {
   .view-body--home:not(.is-dressup) > .btn-record {
-    position: sticky;
-    bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
-    z-index: 5;
-  }
-}
-/* きろく画面の「きろくする」も下ナビの上に固定する（#453）。スタンプを押したあとスクロールせずに押せる。末尾までスクロールすると通常の位置に収まり、下の #recordError も見える。
-   スタンプカードの方が背が高く、固定ボタンの上端が最後のマス（約575px）に届く高さ（375x667 で54px重なる）では押し間違えて途中で記録されるので、720px以上に限る */
-@media (min-height: 720px) {
-  .record-form > .btn-record--submit {
     position: sticky;
     bottom: calc(var(--nav-h) + env(safe-area-inset-bottom, 0px) + 12px);
     z-index: 5;

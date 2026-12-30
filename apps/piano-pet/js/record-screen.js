@@ -53,6 +53,7 @@ const recordDateEl = document.getElementById('recordDate');
 const recordTotalEl = document.getElementById('recordTotal');
 const recordErrorEl = document.getElementById('recordError');
 const songChipsEl = document.getElementById('songChips');
+const parentEl = document.getElementById('recordParent');
 const newSongInputEl = document.getElementById('newSongInput');
 const stampCardEl = document.getElementById('stampCard');
 const stampHintEl = document.getElementById('stampHint');
@@ -78,6 +79,8 @@ let recordMode = 'stamp';
 let stamps = [];
 let selectedSong = null;
 let chipNames = [];
+let chipsOpen = false;   // 「ほかの きょく」で全部出している
+const RECENT_SONGS = 3;
 
 // 当日のスタンプ下書きを退避する localStorage キー（#164）。ホームに戻って戻ってきても
 // 同じカードを引き継ぐ。打鍵ごとの Firestore 同期はせず、ここに一時キャッシュする。
@@ -125,7 +128,9 @@ function renderChips() {
   }
   if (!songChipsEl) return;
   const colors = buildSongColors(chipNames);
-  songChipsEl.innerHTML = chipNames
+  const shown = chipsOpen ? chipNames
+    : chipNames.filter((n, i) => i < RECENT_SONGS || n === selectedSong || stamps.includes(n));
+  songChipsEl.innerHTML = shown
     .map((name) => {
       const selected = name === selectedSong;
       const c = colors.get(name) ?? songColor(name);
@@ -133,13 +138,15 @@ function renderChips() {
       const style = selected
         ? `style="background:${c.tint};border-color:${c.fill};color:${c.ink};--song-fill:${c.fill}"`
         : `style="--song-fill:${c.fill}"`;
-      return `<button type="button" class="song-chip${selected ? ' is-selected' : ''}" role="option" aria-selected="${selected}" data-song="${escapeHtml(name)}" ${style}>${escapeHtml(name)}</button>`;
+      return `<button type="button" class="song-chip${selected ? ' is-selected' : ''}" aria-pressed="${selected}" data-song="${escapeHtml(name)}" ${style}><span>${escapeHtml(name)}</span></button>`;
     })
-    .join('');
+    .join('')
+    + (shown.length < chipNames.length ? '<button type="button" class="song-more">ほかの きょく ▾</button>' : '');
 }
 
 function selectSong(name) {
   selectedSong = name;
+  chipsOpen = false;
   if (stampHintEl) stampHintEl.hidden = true;
   renderChips();
 }
@@ -150,6 +157,32 @@ function addNewSong() {
   if (!chipNames.includes(name)) chipNames.unshift(name);
   if (newSongInputEl) newSongInputEl.value = '';
   selectSong(name);
+  // 曲が決まれば親の欄は用ずみ。たたんで、そのまま子が押せるようにする
+  if (parentEl?.open && !needsParent()) {
+    parentEl.open = false;
+    stampCardEl?.focus({ preventScroll: true });
+  }
+}
+
+// 親の欄を開いておく場面（曲がまだ無い・編集中・今日以外・まとめて）
+function needsParent() {
+  return !chipNames.length || editingDate != null || formDate() !== todayStr() || recordMode === 'batch';
+}
+
+// 親の欄を開いたスタンプ入力では、下の段を固定しない（:has は古いブラウザで効かないのでクラスで切り替える）
+function syncBarPin() {
+  document.getElementById('recordForm')?.classList.toggle('is-bar-unpinned', !!parentEl?.open && recordMode !== 'batch');
+}
+parentEl?.addEventListener('toggle', syncBarPin);
+
+// 必要なら開き（勝手に閉じない）、今日以外は閉じていても日付が分かるようにする
+export function syncParentPanel() {
+  if (parentEl && needsParent()) parentEl.open = true;
+  const label = document.getElementById('parentDateLabel');
+  if (!label) return;
+  const date = formDate();
+  label.hidden = date === todayStr();
+  label.textContent = `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日の きろく`;
 }
 
 // 押されたマスを曲の色で塗るインラインスタイル（淡い背景＋濃い枠線）。
@@ -165,6 +198,10 @@ export function renderStampCard(fresh = false) {
   const filled = stamps.length;
   const cells = Math.max(goal, filled + 1);
   let html = '';
+  // 目標を大きく超えたら列を詰めて、カードが下の段に隠れないようにする
+  const cols = cells <= 15 ? 5 : cells <= 24 ? 8 : 10;
+  stampCardEl.style.setProperty('--cols', cols);
+  stampCardEl.classList.toggle('is-dense', cols > 5);
   for (let i = 0; i < cells; i += 1) {
     const isFilled = i < filled;
     const isGoal = i === goal - 1;
@@ -172,7 +209,7 @@ export function renderStampCard(fresh = false) {
     const style = isFilled ? ` style="${stampCellStyle(colors.get(stamps[i]) ?? songColor(stamps[i]))}"` : '';
     // 登場の演出は いま押したマスだけ（毎回作り直すので、全マスに付けるとカード全体が点滅する・#400）
     const isNew = fresh && i === filled - 1;
-    html += `<span class="stamp-cell${isFilled ? ' is-filled' : ''}${isNew ? ' is-new' : ''}${isGoal ? ' is-goal' : ''}"${style} aria-hidden="true">${isFilled ? '🐾' : ''}</span>`;
+    html += `<span class="stamp-cell${isFilled ? ' is-filled' : ''}${isNew ? ' is-new' : ''}${isGoal ? ' is-goal' : ''}${i === filled ? ' is-next' : ''}"${style} aria-hidden="true">${isFilled ? '🐾' : ''}</span>`;
   }
   stampCardEl.innerHTML = html;
   stampCardEl.classList.toggle('is-complete', filled >= goal);
@@ -201,11 +238,7 @@ function addStamp() {
   renderStampCard(true);
   // 押したマスのindexでドレミ…と音程が上がり、目標マスは高いドに解決する(#139・目標可変#238)
   playStamp(stamps.length - 1, state, goal);
-  if (reachedGoal) {
-    playSound('levelup', state);
-    // 目標に届いたら送信ボタンを見える位置へ（押したあと下ナビの陰で、次に何を押すか分からない・#399）
-    document.getElementById('recordSubmitBtn')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
-  }
+  if (reachedGoal) playSound('levelup', state);
 }
 
 function undoStamp() {
@@ -237,8 +270,16 @@ function batchRowMarkup(row) {
       <input type="number" class="stepper__value batch-row__count" min="0" max="${MAX_ROW_COUNT}" inputmode="numeric" aria-label="かいすう" value="${count}">
       <button type="button" class="stepper__btn" data-step="1" aria-label="かいすうを ふやす">＋</button>
     </div>
+    <button type="button" class="stepper__btn batch-row__plus5" data-step="5" aria-label="かいすうを 5 ふやす">＋5</button>
     <button type="button" class="batch-row__del" aria-label="この ぎょうを けす">✕</button>
   </div>`;
+}
+
+// スタンプから作る行。まだ何も押していなければ、最近の3曲を0回で並べる（0回の行は記録されない）
+function rowsFromStamps() {
+  return stamps.length
+    ? songsToRows(stampsToSongs(stamps).songs)
+    : pastSongNames(state.sessions, RECENT_SONGS).map((name) => ({ name, count: 0 }));
 }
 
 // rows（{name,count} 配列）から行UIを描き直す。空なら1行用意する。
@@ -265,8 +306,7 @@ function switchRecordMode(mode) {
   if (mode === recordMode) return;
   if (mode === 'batch') {
     // スタンプ → まとめ：押した順スタンプを曲ごとに集約して行へ
-    const { songs } = stampsToSongs(stamps);
-    renderBatchRows(songsToRows(songs));
+    renderBatchRows(rowsFromStamps());
   } else {
     // まとめ → スタンプ：行を曲ごとに集約してスタンプ列へ展開
     stamps = songsToStamps(collectSongs(readBatchRows()).songs);
@@ -283,6 +323,12 @@ function applyRecordModeUI() {
   const isBatch = recordMode === 'batch';
   if (stampModeEl) stampModeEl.hidden = isBatch;
   if (batchModeEl) batchModeEl.hidden = !isBatch;
+  syncBarPin();
+  // 曲の追加と「もどす」はスタンプ用
+  for (const id of ['songAdd', 'undoStampBtn']) {
+    const el = document.getElementById(id);
+    if (el) el.hidden = isBatch;
+  }
   // [data-mode] に限定：同じ見た目の「がめんの あかるさ」ボタンの選択表示を消さない（#396）
   for (const btn of document.querySelectorAll('.record-mode__btn[data-mode]')) {
     const active = btn.dataset.mode === recordMode;
@@ -329,9 +375,11 @@ function syncRecordInputs() {
   const names = [...new Set(stamps)];
   chipNames = [...names, ...pastSongNames(state.sessions).filter((n) => !names.includes(n))];
   selectedSong = names[names.length - 1] ?? chipNames[0] ?? null;
+  chipsOpen = false;
   renderChips();
   renderStampCard();
-  renderBatchRows(songsToRows(stampsToSongs(stamps).songs));
+  renderBatchRows(rowsFromStamps());
+  syncParentPanel();
 }
 
 // 記録済みの過去日を選んだら、既存の回数と「たしざん」になることを出す（二重記録の防止・#398）。
@@ -345,13 +393,42 @@ function updateRecordDateNote() {
   if (existing) el.textContent = `この ひは もう ${existing.totalCount}かい きろく してあるよ。いれた ぶんは たしざん されるよ。`;
 }
 
+// フォームがいま表している日付（日付欄を変える前の値）
+let shownDate = null;
+
+// その日付の始まりの内容から、何か入力してあるか
+function isDirty(date) {
+  const saved = date === restoredDate ? state.sessions.find((s) => s.date === date) : null;
+  const songs = recordMode === 'batch' ? collectSongs(readBatchRows()).songs : stampsToSongs(stamps).songs;
+  return JSON.stringify(combineSongs(songs)) !== JSON.stringify(combineSongs(saved?.songs));
+}
+
+// 入力ずみで日付を変えるときは確認する（編集中は内容を持ったまま日付だけ変わるので聞かない）
+function onRecordDateChange() {
+  // 空欄・先の日は今日に丸まる。日付が変わらないなら欄の表示だけ戻す（作り直すと押し増しが消える）
+  if (formDate() === shownDate) {
+    recordDateEl.value = shownDate;
+    return;
+  }
+  if (editingDate == null && isDirty(shownDate)
+    && !window.confirm('まだ きろくして いない ぶんが あります。ひづけを かえますか？')) {
+    recordDateEl.value = shownDate;
+    return;
+  }
+  applyRecordDate();
+}
+
 // 日付を変えたら、その日付が本来始まるべき内容へフォームを戻す（→ features.md #273）。
 // 今日=当日セッション/下書きから復元、今日以外=空。持ち越すと当日ぶんが二重計上される。
-function onRecordDateChange() {
+function applyRecordDate() {
+  shownDate = formDate();
   const isToday = formDate() === todayStr();
   if (editingDate == null) restoredDate = isToday ? todayStr() : null;
   updateRecordDateNote();
-  if (editingDate != null) return;   // 編集中は対象セッションの内容が正
+  if (editingDate != null) {   // 編集中は対象セッションの内容が正
+    syncParentPanel();
+    return;
+  }
   stamps = isToday ? todayStamps() : [];
   saveStampDraft();                   // 過去日は saveStampDraft 側のガードで no-op
   if (stampHintEl) stampHintEl.hidden = true;
@@ -369,8 +446,10 @@ export function resetRecordForm() {
     recordDateEl.max = todayStr();   // 未来日はピッカーで選ばせない（時系列破壊防止・#260）
   }
   restoredDate = todayStr();
+  shownDate = todayStr();
   stamps = todayStamps();
   saveStampDraft();
+  if (parentEl) parentEl.open = false;
   if (newSongInputEl) newSongInputEl.value = '';
   if (stampHintEl) stampHintEl.hidden = true;
   syncRecordInputs();
@@ -395,11 +474,19 @@ export function startEditSession(date) {
   editReturnY = window.scrollY;
   router.go('record');
   editingDate = date;
+  shownDate = date;
   if (recordDateEl) recordDateEl.value = date;
   stamps = songsToStamps(session.songs);
   setRecordMode(true);
   syncRecordInputs();
   markNav('history');   // 編集中はナビも「きろく」を選択状態に（#401）
+}
+
+// カレンダーの記録の無い日から、その日付で記録画面を開く
+export function startRecordOn(date) {
+  router.go('record');
+  if (recordDateEl) recordDateEl.value = date;
+  applyRecordDate();
 }
 
 // 記録の確定：保存・送信 → ホームへ → お祝い → ごほうびのポップアップ。
@@ -512,6 +599,12 @@ function submitRecord(event) {
 }
 
 songChipsEl?.addEventListener('click', (e) => {
+  if (e.target.closest('.song-more')) {
+    chipsOpen = true;
+    renderChips();
+    songChipsEl.querySelector('.is-selected')?.focus({ preventScroll: true });
+    return;
+  }
   const chip = e.target.closest('.song-chip');
   if (!chip) return;
   selectSong(chip.dataset.song);

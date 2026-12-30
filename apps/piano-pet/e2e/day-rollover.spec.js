@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, openParent } from './helpers.js';
 
 // 開いたまま日付をまたいだときの、記録の二重計上と表示の更新（#428）。
 const NOON = new Date(); NOON.setHours(12, 0, 0, 0);
@@ -52,10 +52,13 @@ test.describe('日付またぎ（#428）', () => {
     await comeBack(page);
     await expect(page.locator('#recordDate')).toHaveValue(ymd(-1));
     await expect(page.locator('#recordTotal')).toHaveText('1');
+    // 欄を開かなくても、昨日の日付で記録することが分かる
+    await expect(page.locator('#parentDateLabel')).toBeVisible();
   });
 
   test('保存済みと同じ枚数の書きかけ（過去日・曲の入れ替え）も、日付をまたいで戻っても残る', async ({ page }) => {
     await boot(page, { sessions: [session(0, 1), session(3, 1)] }, '/#/record');
+    await openParent(page);
     await page.fill('#recordDate', ymd(3));
     await page.click('#stampCard');
     await page.clock.setSystemTime(at(1));
