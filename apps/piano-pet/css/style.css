@@ -1999,13 +1999,6 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
   color: var(--text-muted);
 }
 
-.coin-popup__levelup {
-  margin-top: 6px;
-  font-family: 'Mochiy Pop One', sans-serif;
-  font-size: 1rem;
-  color: var(--pink-ink);
-}
-
 /* ===== えさやり演出（#217） ===== */
 /* えさは別タブ（ショップ）であげるためホームの猫が見えない。「あげた」感が伝わるよう、
    ポップアップ内でえさアイコンが もぐもぐ揺れて → 食べられて消え、なかよし💖が弾む。 */
@@ -2255,6 +2248,25 @@ button.cal-cell { width: 100%; border: none; padding: 0; font: inherit; cursor: 
   width: 100%;
   flex: none;
 }
+
+/* ===== 記録のあとの ごほうび1枚（高いときは中身だけスクロール） ===== */
+.reward-sheet .settings-panel { overflow: hidden; padding: 20px; }
+.reward-sheet .settings-btn { min-height: 48px; }
+.reward-later { font-size: 0.85rem; }
+.reward-body {
+  width: 100%;
+  min-height: 0;
+  overflow-y: auto;
+  text-align: center;
+  font-family: 'Mochiy Pop One', sans-serif;
+  color: var(--ink);
+}
+.reward-item { margin: 0 0 10px; }
+.reward-item--welcome, .reward-item--level { color: var(--pink-ink); }
+.reward-item--coins { font-size: 1.6rem; color: var(--coin-ink); }
+.reward-badges { list-style: none; display: flex; justify-content: center; gap: 8px; margin: 6px 0; padding: 0; }
+.reward-badges li { flex: 1; min-width: 0; max-width: 100px; display: flex; flex-direction: column; font-size: 0.75rem; }
+.reward-badges li > :first-child { font-size: 2.2rem; }
 
 /* ===== 初回オンボーディング（猫の吹き出し紙芝居・#141） ===== */
 .onboarding {

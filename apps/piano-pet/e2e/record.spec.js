@@ -1,4 +1,4 @@
-import { test, expect, session, makeState, seed, fixRandom, gotoHome, addSong, record, skipCoinPopup, openParent, expectStreak } from './helpers.js';
+import { test, expect, session, makeState, seed, fixRandom, gotoHome, addSong, record, closeReward, openParent, expectStreak } from './helpers.js';
 
 // 練習記録 → ホーム・きろくへの反映。日付欄のふるまいは record-date.spec.js。
 test.describe('練習記録', () => {
@@ -9,8 +9,8 @@ test.describe('練習記録', () => {
     await expect(page.locator('#statCoins')).toHaveText('0');
     await record(page, 5);
     await expect(page.locator('#statCoins')).toHaveText('5');   // 1かい=1コイン、10未満なのでボーナス無し
-    await expect(page.locator('#coinPopupAmount')).toHaveText('+5');
-    await skipCoinPopup(page);
+    await expect(page.locator('#rewardSheet .reward-item--coins')).toHaveText('🪙 +5 コイン');
+    await closeReward(page);
     await expectStreak(page, 1);
 
     await page.click('.nav-btn[data-nav="history"]');
@@ -54,7 +54,7 @@ test.describe('練習記録', () => {
     await expect(total).toHaveText('2');
     await expect(page.locator('#stampCard .stamp-cell.is-filled')).toHaveCount(2);
     await page.click('#recordSubmitBtn');
-    await skipCoinPopup(page);
+    await closeReward(page);
 
     // 記録したあとも当日ぶんの続きから押せる
     await page.click('#goRecordBtn');
@@ -62,7 +62,7 @@ test.describe('練習記録', () => {
     await page.click('#stampCard');
     await expect(total).toHaveText('3');
     await page.click('#recordSubmitBtn');
-    await skipCoinPopup(page);
+    await closeReward(page);
 
     await page.click('.nav-btn[data-nav="history"]');
     const card = page.locator('.history-card');

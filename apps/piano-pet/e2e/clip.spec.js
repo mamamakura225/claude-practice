@@ -1,17 +1,17 @@
-import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, record, skipCoinPopup, addSong } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, fixRandom, gotoHome, record, rewardSheet, closeReward, addSong } from './helpers.js';
 
 // 記録の短尺動画クリップ（#227）。抽選（recordClipChance）とクリップ選び（pickClip）は単体テスト、再生経路はここ。
 //
 // 「再生される」ことは Chromium だけで確認する。Playwright の WebKit は H.264 を読み込み切るが playing を
 // 出さない（実機の iOS Safari は再生できる）。WebKit では「フォールバックが破綻しない」を @compat で見る。
 //
-// 「再生されない」ことは、コインのポップアップが出たときに動画が無いことで見る。ポップアップは動画を
+// 「再生されない」ことは、ごほうびの1枚が出たときに動画が無いことで見る。1枚は動画を
 // 見終わるまで出ない（#400）ので、固定時間を待たなくても動画を出さないと決まったことが分かる。
 test.describe('記録の動画クリップ演出（#227）', () => {
   const clip = (page) => page.locator('#catVideo');
   const playing = (page) => expect(clip(page)).toHaveClass(/cat-video--show/);
   async function expectNoClip(page) {
-    await expect(page.locator('#coinPopup')).toHaveClass(/coin-popup--show/);
+    await expect(rewardSheet(page)).toBeVisible();
     await expect(clip(page)).toBeHidden();
     await expect(page.locator('body')).not.toHaveClass(/cat-clip-playing/);
   }
@@ -56,10 +56,10 @@ test.describe('記録の動画クリップ演出（#227）', () => {
     await playing(page);
     await clip(page).click();
     await expect(clip(page)).toBeHidden();
-    await skipCoinPopup(page);
+    await closeReward(page);
 
     await record(page, 1, { song: null });   // 当日ぶんの続き＝11回目
-    await expect(page.locator('#coinPopupAmount')).toHaveText('+1');
+    await expect(rewardSheet(page).locator('.reward-item--coins')).toHaveText('🪙 +1 コイン');
     await expectNoClip(page);
   });
 
@@ -119,7 +119,7 @@ test.describe('記録の動画クリップ演出（#227）', () => {
     await expect(popup).toBeHidden();
   });
 
-  test('動画の読み込み中にホームを離れたら、見えないまま再生してポップアップを待たせない（#428）', async ({ page }) => {
+  test('動画の読み込み中にホームを離れたら、見えないまま再生してごほうびを待たせない（#428）', async ({ page }) => {
     let arrive;
     const late = new Promise((r) => { arrive = r; });
     await page.route('**/video/*_record_*.mp4', async (route) => { await late; await route.continue(); });
@@ -134,7 +134,8 @@ test.describe('記録の動画クリップ演出（#227）', () => {
       document.querySelector('.nav-btn[data-nav="shop"]').click();
     });
     arrive();
-    await expect(page.locator('#coinPopup')).toBeVisible({ timeout: 3000 });
+    await page.click('.nav-btn[data-nav="home"]');
+    await expect(rewardSheet(page)).toBeVisible({ timeout: 3000 });   // 裏で再生していたら まだ出ない
     await expect(page.locator('body')).not.toHaveClass(/cat-clip-playing/);
   });
 
@@ -149,7 +150,7 @@ test.describe('記録の動画クリップ演出（#227）', () => {
     await gotoHome(page);
     await record(page, 3);
     await expectNoClip(page);
-    await skipCoinPopup(page);
+    await closeReward(page);
     await record(page, 3, { song: null });
     await playing(page);
   });
@@ -169,7 +170,7 @@ test.describe('記録の動画クリップ演出（#227）', () => {
     await fixRandom(page, 0);
     await gotoHome(page);
     await record(page, 10);
-    await expect(page.locator('#coinPopup')).toHaveClass(/coin-popup--show/, { timeout: 20000 });
+    await expect(rewardSheet(page)).toBeVisible({ timeout: 20000 });
     await expect(clip(page)).toBeHidden();
     await expect(page.locator('body')).not.toHaveClass(/cat-clip-playing/);
     await expect(page.locator('#catStage .cat')).toBeVisible();

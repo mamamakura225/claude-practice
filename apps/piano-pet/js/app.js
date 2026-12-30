@@ -32,7 +32,7 @@ import {
   isSoundOn, toggleSound, playSound, rollCatVoice, playCatVoice, unlockAudio, suspendAudio, resumeAudio,
 } from './sound.js';
 import { newlyEarned, unseenBadges } from './badges.js';
-import { catVideo, primeCatVideo, showCoinPopup, showFeedPopup, showBadgePopup } from './popups.js';
+import { catVideo, primeCatVideo, showCoinPopup, showFeedPopup, showBadgePopup, showPendingReward, dropReward } from './popups.js';
 import { initErrorMonitoring } from './sentry.js';
 import { initAnalytics, track } from './analytics.js';
 import { isOnboarded } from './onboarding.js';
@@ -126,6 +126,7 @@ function commitState(newState) {
   if (deleted) {
     pendingDelete = null;
     dismissUndoToast(false);
+    dropReward();
     newState = withSessionDeleted(newState, deleted);
   }
   // 別の保存が走ったら、出ている取り消し（レッスン日）は巻き戻すと他の変更まで消えるので閉じる
@@ -543,7 +544,10 @@ function render(view) {
   if (view === 'shop') renderShop();
   if (view === 'badges') renderBadges(true);
   if (view === 'stamp') renderStampBook();
-  if (view === 'home') flushPendingFeedFx();
+  if (view === 'home') {
+    flushPendingFeedFx();
+    showPendingReward();   // 離れている間に出せなかった ごほうび
+  }
   window.scrollTo(0, 0);
 }
 
@@ -961,7 +965,7 @@ function setLessonDates(dates, { announce = false, onlyIfChanged = false } = {})
       && next.streak.lastPracticeDate === state.streak.lastPracticeDate) return;
   commitState(next);
   const gained = next.pet.coins - prevCoins;
-  if (announce && gained > 0) showCoinPopup({ coins: gained, leveled: false, newLevel: next.pet.level });
+  if (announce && gained > 0) showCoinPopup(gained);
 }
 
 // 一覧の描画と入力の受け口は設定を開くまで不要なので遅延読込（lesson-settings.js・#284）

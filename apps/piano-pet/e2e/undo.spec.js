@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, openSettings, importJson, backupOf, record, skipCoinPopup, openHistoryCard } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, openSettings, importJson, backupOf, record, closeReward, openHistoryCard } from './helpers.js';
 
 // 誤操作の取り消し（#398）：買う前の確認・記録の削除・レッスン日・読み込みの前へ戻す。
 const STASH = 'piano-pet-backup-before-restore';
@@ -92,7 +92,7 @@ test.describe('記録の削除（猶予5秒）', () => {
     await seed(page, makeState({ badges: ['first_practice'] }));
     await gotoHome(page);
     await record(page, 4);   // 画面から記録して、当日ぶんの下書きも作られた状態にする
-    await skipCoinPopup(page);
+    await closeReward(page);
     await page.click('.nav-btn[data-nav="history"]');
     await deleteFirst(page);
     await page.click('.nav-btn[data-nav="home"]');   // 画面を移ると確定

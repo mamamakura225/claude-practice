@@ -1,22 +1,22 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, record, openParent, addSong } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, record, openParent, addSong, rewardSheet } from './helpers.js';
 
 // ホームの整理と おかえり（#463）
 const WELCOME = 'まってたよ！ 1かい きかせて';
 const msg = (page) => page.locator('#welcomeMsg');
-const shown = /coin-popup--show/;
+const welcome = (page) => rewardSheet(page).locator('.reward-item--welcome');
 const lastDay = (back, extra = {}) => makeState({
   streak: { current: 1, best: 1, lastPracticeDate: ymd(back) },
   badges: ['first_practice'],
   sessions: [session(back)],
   ...extra,
 });
-// おかえりのポップアップが一度でも出たかを覚えておく
+// ごほうびに おかえりが一度でも出たかを覚えておく
 // ホームは HTML だけでも見えるので、「出ない」は描画が済んでから確かめる
 const rendered = (page) => expect(page.locator('#statDays')).not.toBeEmpty();
 const watchWelcome = (page) => page.addInitScript(() => {
   document.addEventListener('DOMContentLoaded', () => {
-    const el = document.getElementById('welcomePopup');
-    new MutationObserver(() => { if (!el.hidden) window.__welcomed = true; }).observe(el, { attributes: true });
+    new MutationObserver(() => { if (document.querySelector('.reward-item--welcome')) window.__welcomed = true; })
+      .observe(document.body, { childList: true });
   });
 });
 const welcomed = (page) => page.evaluate(() => !!window.__welcomed);
@@ -31,7 +31,7 @@ test.describe('おかえり', () => {
     await rendered(page);
     await expect(msg(page)).toBeHidden();
     await record(page, 1);
-    await expect(page.locator('#coinPopup')).toHaveClass(shown, { timeout: 15000 });
+    await expect(rewardSheet(page)).toBeVisible({ timeout: 15000 });
     expect(await welcomed(page)).toBe(false);
   });
 
@@ -43,17 +43,16 @@ test.describe('おかえり', () => {
 
     await record(page, 1);
     await expect(msg(page)).toBeHidden();
-    await expect(page.locator('#welcomePopup')).toHaveClass(shown, { timeout: 15000 });
-    await expect(page.locator('#welcomePopup')).toContainText('おかえり！ また きけて うれしいな');
-    await expect(page.locator('#coinPopup')).toBeHidden();   // おかえりが最初
-    await expect(page.locator('#coinPopupAmount')).toHaveText('+1');
+    await expect(welcome(page)).toHaveText('おかえり！ また きけて うれしいな', { timeout: 15000 });
+    await expect(rewardSheet(page).locator('.reward-body > :first-child')).toHaveClass(/reward-item--welcome/);
+    await expect(rewardSheet(page).locator('.reward-item--coins')).toHaveText('🪙 +1 コイン');
     await expect(page.locator('#statCoins')).toHaveText('1');
 
     // 同じ日の2回目
     await page.reload();
     await expect(msg(page)).toBeHidden();
     await record(page, 2, { song: null });
-    await expect(page.locator('#coinPopup')).toHaveClass(shown, { timeout: 15000 });
+    await expect(rewardSheet(page)).toBeVisible({ timeout: 15000 });
     expect(await welcomed(page)).toBe(false);
   });
 
@@ -63,9 +62,9 @@ test.describe('おかえり', () => {
     await gotoHome(page);
     await record(page, 1);
     await expect(page.locator('#catVideo')).toHaveClass(/cat-video--show/);
-    await expect(page.locator('#welcomePopup')).toBeHidden();
+    await expect(rewardSheet(page)).toHaveCount(0);
     await page.locator('#catVideo').click();
-    await expect(page.locator('#welcomePopup')).toHaveClass(shown);
+    await expect(welcome(page)).toBeVisible();
   });
 
   test('今日の記録があれば、前があいていても出ない', async ({ page }) => {
@@ -85,7 +84,7 @@ test.describe('おかえり', () => {
     await addSong(page, 'ちょうちょ');
     await page.click('#stampCard');
     await page.click('#recordSubmitBtn');
-    await expect(page.locator('#coinPopup')).toHaveClass(shown, { timeout: 15000 });
+    await expect(rewardSheet(page)).toBeVisible({ timeout: 15000 });
     expect(await welcomed(page)).toBe(false);
     await expect(msg(page)).toHaveText(WELCOME);   // 最後の記録は5日前
     expect((await readLocal(page)).sessions).toHaveLength(2);

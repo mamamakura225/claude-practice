@@ -119,11 +119,14 @@ export async function expectStreak(page, streak, freezes) {
   await page.click('.nav-btn[data-nav="home"]');
 }
 
-/** 記録後のコインのポップアップ（全画面で操作を受ける）をタップで閉じる。遅い環境で先に閉じていたらそのまま進む。 */
-export async function skipCoinPopup(page) {
-  const popup = page.locator('#coinPopup');
-  await popup.click({ timeout: 3000 }).catch(() => {});
-  await expect(popup).toBeHidden();
+/** 記録後の「ごほうび」1枚。閉じるまで残り、後ろの画面は操作できない。 */
+export const rewardSheet = (page) => page.locator('#rewardSheet');
+
+/** ごほうびを閉じる（「あとで」か「やったね！」）。 */
+export async function closeReward(page) {
+  // 出てすぐの指のタップは効かないので、効くようになった印（is-ready）を待つ
+  await page.locator('#rewardSheet.is-ready button').last().click();
+  await expect(rewardSheet(page)).toHaveCount(0);
 }
 
 /** きろくのカードをひらく（なおす・けす・スタンプはひらいたときだけ出る・#454）。すでにひらいていれば何もしない。 */

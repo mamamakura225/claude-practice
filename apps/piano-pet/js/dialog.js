@@ -5,6 +5,14 @@
 
 const FOCUSABLE = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), a[href], [tabindex]:not([tabindex="-1"])';
 const stack = [];
+let afterClose = null;
+
+// 開いているダイアログがあれば true を返し、最後の1つが閉じたときに fn を呼ぶ（割り込まないための待ち・#464）
+export function waitForDialogs(fn) {
+  if (!stack.length) return false;
+  afterClose = fn;
+  return true;
+}
 
 function focusables(el) {
   return [...el.querySelectorAll(FOCUSABLE)].filter((f) => f.getClientRects().length > 0);
@@ -17,7 +25,7 @@ export function focusIn(el, initial) {
 
 export function openDialog(el, { onClose, initial } = {}) {
   wire();
-  if (!stack.some((d) => d.el === el)) stack.push({ el, onClose, opener: document.activeElement });
+  if (!stack.some((d) => d.el === el)) stack.push({ el, onClose, opener: document.activeElement, hash: location.hash });
   el.hidden = false;
   focusIn(el, initial);
 }
@@ -28,6 +36,10 @@ export function closeDialog(el) {
   if (i < 0) return;
   const [d] = stack.splice(i, 1);
   if (d.opener?.isConnected) d.opener.focus();
+  if (!stack.length && afterClose) {
+    queueMicrotask(afterClose);   // 閉じる側の残りの処理と、戻したフォーカスのあとで
+    afterClose = null;
+  }
 }
 
 const requestClose = (d) => (d.onClose ? d.onClose() : closeDialog(d.el));
@@ -52,7 +64,8 @@ function onKeydown(e) {
 
 // Android の戻る等で画面が変わったら、開いているモーダルを閉じる（背面だけ遷移して残らないように）
 function onHashChange() {
-  for (const d of [...stack].reverse()) requestClose(d);
+  // 開く直前の画面切り替えの hashchange が後から届いても閉じない
+  for (const d of [...stack].reverse()) if (d.hash !== location.hash) requestClose(d);
 }
 
 // リスナーは最初に開いたときに張る（読み込むだけで document に触れない＝node のテストからも読める）
