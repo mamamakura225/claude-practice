@@ -107,6 +107,7 @@
 | `lessonDates` | string[] | `[]` | レッスン日（#393）。昇順・重複なし（`normalizeLessonDates`）。**analytics に送らない**。仕様は [features.md](./features.md#レッスン日393) |
 | `lessonRemoved` | string[] | `[]` | 解除したレッスン日の墓標（#393）。再登録すると外す |
 | `stampBook` | object | `{ card: null, pressed: [], done: [] }` | ねこスタンプちょう（#409・[下記](#stampbook409)） |
+| `wishItem` | string \| null | `null` | ♡ ほしい の品ID（1つだけ・#465）。持っている品なら無いものとして扱う。仕様は [features.md](./features.md#-ほしい465) |
 
 #### 所持コインの導出
 
@@ -191,6 +192,7 @@
 | `sessions[].date`（#311） | 実在する `YYYY-MM-DD` でなければ**要素ごと落とす**（件数を `console.warn`） |
 | `sessions[].totalCount`（#311）・`bonusCoins`（あれば・#428） | 有限の数値にする。できなければ 0 |
 | `sessions[].songs`（#311） | 配列でなければ空配列。各要素を `{ name: String, count: Number }` にし、`name` が空の曲は除く |
+| `pet.wishItem`（#465） | ショップに無い id・型違いは `null` |
 | `pet.stampBook`（#409） | カードは `id` が数値でない／`startDate` が日付でなければ**捨てる**。`size` は 5〜60、`reward` は20文字へ丸める。`pressed`・`dates` は日付だけ残す。`emoji` は8文字までで保存し、表示時に候補8種以外を🎁にする |
 
 - 日付は実在するものだけ通す（`isDate`）
@@ -283,10 +285,13 @@
 | `pet.affinity` / `pet.foodSpent` / `pet.coinGrant` | **max** | sessions から導出できない累積値 |
 | `pet.lessonDates` / `pet.lessonRemoved` | 「登録の union − 墓標の union」／墓標は union（`mergeLessonDates`・#393） | 解除した登録が他端末から戻らないように |
 | `pet.stampBook`（#409） | `done` は `id` で union、`pressed` は union。`card` は相手側で `done` なら捨て、両側にあれば `id` の新しい方、同じ `id` ならローカル | 押した・あげた は取り消さない操作。終わったカードを戻すと同じごほうびを二度もらう |
+| `pet.wishItem`（#465） | ローカル、無ければクラウド。マージ後の `inventory` にある品は飛ばす | 別の端末で選んだ ♡ を失わないように |
 | 上記以外の `pet`（`name`/`dailyGoal`/`catStyle`/`childName`/`childAvatar`）・`settings` | **ローカル** | — |
 | `pet.coins`/`xp`/`level`・`streak`・`badges` | `recomputeState` で出し直す | sessions が唯一の正。`badges` は両端末の union を渡し、間隔で決まるものだけ引き継ぐ（[features.md](./features.md#バッジ実績)） |
 
 **設計判断（topic_1780534255497）**：同日衝突は **keep-larger**。水増しは取り消せず気づきにくいので、無損失（合算）より優先した。合算するには記録ID か vector clock が要る。
+
+- **`wishItem` は時刻を持たない（#465）**：別の端末で変えた・外した ♡ が、古い端末の復帰で戻ることがある。コインに影響しないので受け入れる
 
 ### 6.4 書き込み（遅延バッチ・#146）
 

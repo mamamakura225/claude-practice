@@ -42,6 +42,12 @@
     width: max(200px, min(80%, calc(100vh - 520px)));
     width: max(200px, min(80%, calc(100svh - 520px)));
   }
+  /* きせかえ中は、持ち物の2段まで一緒に見える大きさ */
+  .view-body--home.is-dressup .cat,
+  .view-body--home.is-dressup .cat-video {
+    width: max(180px, min(80%, calc(100vh - 480px)));
+    width: max(180px, min(80%, calc(100svh - 480px)));
+  }
 }
 
 .welcome-msg {
@@ -198,15 +204,60 @@ body.cat-clip-playing .coin-popup:not(#feedPopup) { background: transparent; }
   background: var(--surface-soft);
 }
 
-/* ----- まえ／うしろパネル（#270）：編集中だけ出るアイテムの前後切り替え ----- */
-.layer-panel {
+/* ----- きせかえ中の持ち物：実物の絵のタイル ----- */
+.view-body--home.is-dressup > .pet-name { display: none; }   /* 持ち物を猫の近くに */
+.dressup-panel {
   display: flex;
   flex-direction: column;
-  gap: 10px;
-  margin-top: 8px;
+  gap: 4px;
+  width: 100%;
+  max-width: 360px;
 }
-.layer-panel[hidden] { display: none; }   /* display:flex が hidden 属性を上書きするのを防ぐ */
+.dressup-panel[hidden] { display: none; }   /* display:flex が hidden 属性を上書きするのを防ぐ */
+.own-grid {   /* 横に流す1段。右端のタイルを切って、続きがあると分かるようにする */
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+}
+.own-tile {
+  flex: 0 0 92px;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 2px;
+  min-height: 44px;
+  padding: 4px 2px;
+  background: var(--surface);
+  border: 3px solid var(--pink-soft);
+  border-radius: 14px;
+  color: var(--ink);
+  font-size: 0.72rem;
+  font-weight: 700;
+  overflow-wrap: anywhere;   /* 長い名前がタイルからはみ出さない */
+  cursor: pointer;
+}
+.own-tile .item-art { width: 48px; height: 48px; font-size: 2rem; }
+.own-tile[aria-pressed="true"] { border-color: var(--pink-ink); background: var(--surface-soft); }
+.own-tile__check {
+  position: absolute;
+  top: 0;
+  right: 4px;
+  color: var(--pink-ink);
+  font-size: 1rem;
+}
+
+/* ----- まえ／うしろ（#270）：たたんでおく ----- */
+.layer-panel__summary {
+  min-height: 44px;
+  align-content: center;
+  cursor: pointer;
+  font-family: 'Mochiy Pop One', sans-serif;
+  font-size: 0.85rem;
+  color: var(--pink-ink);
+}
 .layer-panel__row {
+  margin-bottom: 10px;
   display: flex;
   align-items: center;
   justify-content: center;

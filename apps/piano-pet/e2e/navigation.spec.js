@@ -79,7 +79,7 @@ test.describe('導線（#399）', () => {
     await boot(page, 0);
     await gotoHome(page);
     await page.click('#dressupToggle');
-    await expect(page.locator('.layer-panel__hint')).toHaveText('まだ なにも つけていないよ。ショップで かってね');
+    await expect(page.locator('#dressupPanel .layer-panel__hint')).toHaveText('まだ なにも もっていないよ');
     await page.click('.layer-panel__shop');
     await expect(page.locator('#view-shop')).toBeVisible();
     // 編集を残すと、戻ったとき ねこを なでられない

@@ -1,4 +1,5 @@
 import { test, expect, makeState, seed, readLocal, gotoHome } from './helpers.js';
+import { SHOP_ITEMS } from '../js/shop.js';
 
 // ショップ：購入・装備・置物・えさ・なかよし・絞り込み。買う前の確認（#421）は undo.spec.js。
 // えさやりクリップ（#294）は再生中ポップアップが全画面でタップを受けるので、クリップを見るテスト
@@ -304,5 +305,180 @@ test.describe('えさやりクリップ（#294）', () => {
     await expect(popup(page)).not.toHaveClass(IN_CLIP);
     await expect(popup(page)).toBeHidden({ timeout: 4000 });
     await expect(page.locator('#feedClip')).toBeHidden();
+  });
+});
+
+// 実物の絵の2列と ♡ ほしい（#465）
+test.describe('おみせ タイル', () => {
+  const heart = (page, id) => page.locator(`.shop-wish[data-wish="${id}"]`);
+  const wish = async (page) => (await readLocal(page)).pet.wishItem;
+  const columns = (page) => page.locator('#shopList .shop-card').evaluateAll((els) =>
+    new Set(els.map((el) => Math.round(el.getBoundingClientRect().x))).size);
+  const overflow = (page) => page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth);
+
+  for (const [width, n] of [[320, 2], [412, 2], [699, 2], [700, 4]]) {
+    test(`幅 ${width}px は ${n}列で、横にはみ出さない`, async ({ page }) => {
+      await page.setViewportSize({ width, height: 800 });
+      await openShop(page);
+      await expect(page.locator('#shopList .shop-card').first()).toBeVisible();
+      expect(await columns(page)).toBe(n);
+      expect(await overflow(page)).toBeLessThanOrEqual(0);
+    });
+  }
+
+  test('実物の絵（遅延・寸法指定）を出し、読めないときだけ絵文字。買う確認も同じ', async ({ page }) => {
+    await page.route('**/img/cat/items/hat.webp', (route) => route.abort());
+    await openShop(page);
+    const img = item(page, 'あかい リボン').locator('img');
+    await expect(img).toHaveAttribute('src', 'img/cat/items/ribbon.webp');
+    await expect(img).toHaveAttribute('loading', 'lazy');
+    await expect(img).toHaveAttribute('width', '72');
+    await expect(item(page, 'けいとだま').locator('img')).toHaveAttribute('src', 'img/cat/scene/yarnBall.webp');
+    await expect(item(page, 'むぎわら ぼうし').locator('.item-art')).toHaveText('👒');
+
+    await page.click('.shop-btn[data-action="buy"][data-id="ribbon"]');
+    await expect(page.locator('#buyIcon img')).toHaveAttribute('src', 'img/cat/items/ribbon.webp');
+    await page.click('#buyOverlay [data-action="close-buy"].settings-btn');
+    await page.click('.shop-btn[data-action="buy"][data-id="hat"]');
+    await expect(page.locator('#buyIcon')).toHaveText('👒');
+  });
+
+  test('♡ は1つだけ。移る・外れる・読み直しても残り、買うと消える', async ({ page }) => {
+    await openShop(page);
+    await expect(heart(page, 'ribbon')).toHaveAccessibleName('あかい リボンを ほしいものに する');
+    const size = await heart(page, 'ribbon').boundingBox();
+    expect(Math.min(size.width, size.height)).toBeGreaterThanOrEqual(44);
+
+    await heart(page, 'ribbon').click();
+    await expect(heart(page, 'ribbon')).toHaveAttribute('aria-pressed', 'true');
+    await expect(heart(page, 'ribbon')).toBeFocused();
+    await heart(page, 'scarf').click();   // Lv4 の まだ会えない品も選べて、移る
+    await expect(page.locator('.shop-wish[aria-pressed="true"]')).toHaveCount(1);
+    expect(await wish(page)).toBe('scarf');
+    await heart(page, 'scarf').click();
+    expect(await wish(page)).toBeNull();
+
+    await heart(page, 'ribbon').click();
+    await page.reload();
+    await expect(heart(page, 'ribbon')).toHaveAttribute('aria-pressed', 'true');
+    await buy(page, 'ribbon');
+    expect(await wish(page)).toBeNull();
+    await expect(heart(page, 'ribbon')).toHaveCount(0);
+    await expect(coins(page)).toHaveText('175');
+  });
+
+  test('壊れた wishItem は無いものとして扱う', async ({ page }) => {
+    await openShop(page, { wishItem: 'x" onmouseover="window.__pwned=1' });
+    await expect(page.locator('#shopList .shop-card').first()).toBeVisible();
+    await expect(page.locator('.shop-wish[aria-pressed="true"]')).toHaveCount(0);
+    await page.click('.nav-btn[data-nav="home"]');
+    await expect(page.locator('#nextTreat')).not.toContainText('♡');
+  });
+
+  test('ホームの「つぎの おたのしみ」に出て、押すとショップのその品が見える', async ({ page }) => {
+    await page.route(FEED_CLIP_URL, (route) => route.abort());
+    await seed(page, makeState({ pet: { coins: 20, affinity: 50, wishItem: 'crown' } }));
+    await gotoHome(page);
+    await expect(page.locator('#nextTreatText')).toHaveText('♡ おうかん まで あと 130 コイン');
+    await page.click('#nextTreat');
+    await expect(page.locator('#view-shop')).toBeVisible();
+    await expect(heart(page, 'crown')).toBeInViewport();
+    await expect(heart(page, 'crown')).toBeFocused();
+  });
+
+  for (const [pet, text] of [
+    [{ coins: 200, wishItem: 'ribbon' }, '♡ あかい リボン が かえるよ！'],
+    [{ coins: 200, wishItem: 'scarf' }, 'なかよしLv 4 で あえる'],
+  ]) {
+    test(`ホームの文言: ${text}`, async ({ page }) => {
+      await seed(page, makeState({ pet }));
+      await gotoHome(page);
+      await expect(page.locator('#nextTreatText')).toHaveText(text);
+    });
+  }
+});
+
+// 実際の順番：おみせで ♡ → ホーム →「つぎの おたのしみ」（おみせの描画が読込済み・#465）
+test.describe('ホームの ♡ から おみせへ', () => {
+  // 品のタイルが画面内にあり、下ナビに隠れていない
+  async function expectSeen(page, id) {
+    const card = page.locator(`#shopList .shop-card[data-item="${id}"]`);
+    await expect(card).toBeVisible();
+    await expect.poll(async () => {
+      const box = await card.boundingBox();
+      const nav = await page.locator('.bottom-nav').boundingBox();
+      return box.y >= 0 && box.y + box.height <= nav.y;
+    }).toBe(true);
+  }
+
+  async function wishThenHome(page, id) {
+    await page.click(`.shop-wish[data-wish="${id}"]`);
+    await page.click('.nav-btn[data-nav="home"]');
+    await expect(page.locator('#nextTreat')).toContainText('♡');
+  }
+
+  test('一度ひらいた おみせでも、その品が見える位置へ出る', async ({ page }) => {
+    await openShop(page, { affinity: 50 });
+    await wishThenHome(page, 'crown');
+    await page.click('#nextTreat');
+    await expectSeen(page, 'crown');
+    await expect(heart(page, 'crown')).toBeFocused();
+    await page.waitForTimeout(300);   // あとから先頭へ戻されない
+    await expectSeen(page, 'crown');
+    // ふつうに開き直したときは先頭
+    await page.click('.nav-btn[data-nav="home"]');
+    await page.click('.nav-btn[data-nav="shop"]');
+    expect(await page.evaluate(() => window.scrollY)).toBe(0);
+  });
+
+  test('別のカテゴリを選んでいても、ぜんぶで開いて品が出る', async ({ page }) => {
+    await openShop(page, { affinity: 50 });
+    await page.click('#shopList .shop-wish[data-wish="crown"]');
+    await page.click('.shop-cat[data-cat="scene"]');
+    await page.click('.nav-btn[data-nav="home"]');
+    await page.click('#nextTreat');
+    await expect(page.locator('.shop-cat[data-cat="all"]')).toHaveAttribute('aria-pressed', 'true');
+    await expectSeen(page, 'crown');
+  });
+
+  const heart = (page, id) => page.locator(`.shop-wish[data-wish="${id}"]`);
+});
+
+// 絵は決まった枠に収める（縦長の絵が名前やボタンに重ならない）
+test.describe('絵の枠', () => {
+  const overflowing = (locator) => locator.evaluateAll(async (boxes) => {
+    const bad = [];
+    for (const box of boxes) {
+      const img = box.querySelector('img');
+      if (!img) { bad.push('no img'); continue; }
+      img.loading = 'eager';
+      await img.decode();
+      const b = box.getBoundingClientRect();
+      const i = img.getBoundingClientRect();
+      if (i.left < b.left - 0.5 || i.top < b.top - 0.5 || i.right > b.right + 0.5 || i.bottom > b.bottom + 0.5) bad.push(img.getAttribute('src'));
+    }
+    return bad;
+  });
+
+  test('おみせと 買う確認：全45品が枠からはみ出さない', async ({ page }) => {
+    await openShop(page, { affinity: 50, coins: 9999 });
+    const arts = page.locator('#shopList .item-art');
+    await expect(arts).toHaveCount(SHOP_ITEMS.length);
+    expect(await overflowing(arts)).toEqual([]);
+    for (const { id } of SHOP_ITEMS) {
+      await page.click(`.shop-btn[data-action="buy"][data-id="${id}"]`);
+      expect(await overflowing(page.locator('#buyIcon .item-art'))).toEqual([]);
+      await page.keyboard.press('Escape');
+      await expect(page.locator('#buyOverlay')).toBeHidden();
+    }
+  });
+
+  test('きせかえのタイル：全45品が枠からはみ出さない', async ({ page }) => {
+    await seed(page, makeState({ inventory: SHOP_ITEMS.map((it) => it.id) }));
+    await gotoHome(page);
+    await page.click('#dressupToggle');
+    const arts = page.locator('#dressupPanel .item-art');
+    await expect(arts).toHaveCount(SHOP_ITEMS.length);
+    expect(await overflowing(arts)).toEqual([]);
   });
 });

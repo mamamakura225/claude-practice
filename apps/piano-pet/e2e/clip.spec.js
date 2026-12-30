@@ -133,7 +133,11 @@ test.describe('記録の動画クリップ演出（#227）', () => {
       document.getElementById('recordSubmitBtn').click();
       document.querySelector('.nav-btn[data-nav="shop"]').click();
     });
+    const video = clip(page).locator('video');
+    await expect(video).toHaveCount(1);
     arrive();
+    // 畳み終わってから戻る。再生が始まる前に戻ると、ホームで普通に再生されて別の場面になる
+    await expect(video).toHaveCount(0);
     await page.click('.nav-btn[data-nav="home"]');
     await expect(rewardSheet(page)).toBeVisible({ timeout: 3000 });   // 裏で再生していたら まだ出ない
     await expect(page.locator('body')).not.toHaveClass(/cat-clip-playing/);
