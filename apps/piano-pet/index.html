@@ -16,8 +16,8 @@
       if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/style.css?v=f62b91b7">
-  <link rel="stylesheet" href="css/cat.css?v=f62b91b7">
+  <link rel="stylesheet" href="css/style.css?v=65500ec2">
+  <link rel="stylesheet" href="css/cat.css?v=65500ec2">
   <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -127,29 +127,34 @@
       </header>
       <div class="view-body view-body--form">
         <form id="recordForm" class="record-form" novalidate>
-          <label class="field">
-            <span class="field-label">ひづけ</span>
-            <input type="date" id="recordDate" class="field-input" required>
-          </label>
-          <p class="record-date-note" id="recordDateNote" role="status" aria-live="polite" hidden></p>
+          <!-- 親の操作（日付・方式・新しい曲）は たたんで、子が使う曲・スタンプ・送信を1画面に（#461） -->
+          <details class="record-parent" id="recordParent">
+            <summary class="record-parent__summary"><span id="parentDateLabel" class="record-parent__date" hidden></span>おうちのひと</summary>
+            <div class="record-parent__body">
+              <label class="field">
+                <span class="field-label">ひづけ</span>
+                <input type="date" id="recordDate" class="field-input" required>
+              </label>
 
-          <!-- きろくの ほうほう（スタンプ / まとめて）の切替 -->
-          <div class="record-mode" role="group" aria-label="きろくの ほうほう">
-            <button type="button" id="modeStampBtn" class="record-mode__btn is-active" aria-pressed="true" data-mode="stamp"><span class="paw">🐾</span> スタンプ</button>
-            <button type="button" id="modeBatchBtn" class="record-mode__btn" aria-pressed="false" data-mode="batch">📝 まとめて</button>
-          </div>
+              <!-- きろくの ほうほう（スタンプ / まとめて）の切替 -->
+              <div class="record-mode" role="group" aria-label="きろくの ほうほう">
+                <button type="button" id="modeStampBtn" class="record-mode__btn is-active" aria-pressed="true" data-mode="stamp"><span class="paw">🐾</span> スタンプ</button>
+                <button type="button" id="modeBatchBtn" class="record-mode__btn" aria-pressed="false" data-mode="batch">📝 まとめて</button>
+              </div>
+
+              <div id="songAdd" class="song-add">
+                <input type="text" id="newSongInput" class="field-input" placeholder="あたらしい きょく" aria-label="あたらしい きょくめい" maxlength="40" list="songSuggestions" autocomplete="off">
+                <button type="button" id="addSongBtn" class="btn-add-song" aria-label="きょくを ついかする">＋</button>
+              </div>
+            </div>
+          </details>
+          <p class="record-date-note" id="recordDateNote" role="status" aria-live="polite" hidden></p>
 
           <datalist id="songSuggestions"></datalist>
 
           <!-- ===== スタンプモード（親=曲えらび／子=スタンプ） ===== -->
           <div id="stampMode" class="record-pane">
-            <div class="song-picker">
-              <div id="songChips" class="song-chips" role="listbox" aria-label="きょくを えらぶ"></div>
-              <div class="song-add">
-                <input type="text" id="newSongInput" class="field-input" placeholder="あたらしい きょく" aria-label="あたらしい きょくめい" maxlength="40" list="songSuggestions" autocomplete="off">
-                <button type="button" id="addSongBtn" class="btn-add-song" aria-label="きょくを ついかする">＋</button>
-              </div>
-            </div>
+            <div id="songChips" class="song-chips" role="group" aria-label="きょくを えらぶ"></div>
 
             <div class="stamp-area">
               <p id="stampSong" class="stamp-song" aria-live="polite" hidden></p>
@@ -158,7 +163,6 @@
               <div class="stamp-progress" aria-live="polite">
                 <span id="recordTotal">0</span> かい / もくひょう <span id="recordGoalTarget">10</span>かい
               </div>
-              <button type="button" id="undoStampBtn" class="btn-undo-stamp">↩ ひとつ もどす</button>
             </div>
           </div>
 
@@ -170,8 +174,13 @@
             <div class="batch-total" aria-live="polite">ごうけい <span id="batchTotal">0</span> かい</div>
           </div>
 
-          <button type="submit" id="recordSubmitBtn" class="btn-record btn-record--submit">きろくする</button>
-          <p id="recordError" class="record-error" role="alert" hidden>1かい いじょう おしてね</p>
+          <div class="record-bar">
+            <p id="recordError" class="record-error" role="alert" hidden>1かい いじょう おしてね</p>
+            <div class="record-bar__row">
+              <button type="button" id="undoStampBtn" class="btn-undo-stamp">↩ もどす</button>
+              <button type="submit" id="recordSubmitBtn" class="btn-record btn-record--submit">きろくする</button>
+            </div>
+          </div>
         </form>
       </div>
     </section>
@@ -225,7 +234,7 @@
             <div class="calendar__weekdays" aria-hidden="true">
               <span>日</span><span>月</span><span>火</span><span>水</span><span>木</span><span>金</span><span>土</span>
             </div>
-            <div class="calendar__grid" id="calGrid" role="group" aria-label="つきごとの れんしゅうりょう。れんしゅうした ひを おすと その きろくへ"></div>
+            <div class="calendar__grid" id="calGrid" role="group" aria-label="つきごとの れんしゅうりょう。ひを おすと、その きろくを みる。きろくの ない ひは きろくを いれる"></div>
             <div class="calendar__legend" aria-hidden="true">
               <span class="calendar__legend-label">すくない</span>
               <span class="cal-cell" data-level="0"></span>
@@ -555,6 +564,6 @@
 
   </div>
 
-  <script type="module" src="js/app.js?v=f62b91b7"></script>
+  <script type="module" src="js/app.js?v=65500ec2"></script>
 </body>
 </html>

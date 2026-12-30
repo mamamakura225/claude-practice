@@ -1,4 +1,4 @@
-import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, addSong, record, skipCoinPopup, openHistoryCard } from './helpers.js';
+import { test, expect, ymd, session, makeState, seed, readLocal, fixRandom, gotoHome, addSong, record, skipCoinPopup, openHistoryCard, openParent } from './helpers.js';
 
 // 記録フォームの日付欄（#273）。当日の記録画面は当日ぶんから復元する（#186）ので、日付だけ過去日へ
 // 変えたときに当日ぶんを持ち越すと、過去日の記録として二重に計上される。
@@ -22,6 +22,7 @@ test.describe('記録フォームの日付変更', () => {
 
     await open(page);
     await expect(total(page)).toHaveText('5');   // 当日ぶんの復元
+    await openParent(page);
     await page.fill('#recordDate', ymd(2));
     await expect(total(page)).toHaveText('0');
     await page.click('#recordSubmitBtn');
@@ -42,6 +43,7 @@ test.describe('記録フォームの日付変更', () => {
     await skipCoinPopup(page);
 
     await open(page);
+    await openParent(page);
     await page.fill('#recordDate', ymd(2));
     await expect(total(page)).toHaveText('0');
     await page.click('.song-chip');            // 復元済みの曲チップから選ぶ
@@ -60,6 +62,8 @@ test.describe('記録フォームの日付変更', () => {
     await addSong(page, 'ちょうちょう');
     for (let i = 0; i < 3; i += 1) await page.click('#stampCard');
 
+    page.once('dialog', (d) => d.accept());   // 未送信のスタンプがあるので確認が出る（下書きは残る）
+    await openParent(page);
     await page.fill('#recordDate', ymd(3));
     await expect(total(page)).toHaveText('0');
     await page.fill('#recordDate', ymd());
@@ -97,6 +101,7 @@ test.describe('記録フォームの日付変更', () => {
     await gotoHome(page);
     await expect(page.locator('#statStreak')).toHaveText('2');
     await open(page);
+    await openParent(page);
     await page.fill('#recordDate', ymd(7));
     await addSong(page, 'ちょうちょ');
     await page.click('#stampCard');
@@ -106,11 +111,24 @@ test.describe('記録フォームの日付変更', () => {
     expect((await readLocal(page)).sessions.map((s) => s.date).sort()).toEqual([ymd(7), ymd(2), ymd(1)]);
   });
 
+  test('日付欄を空や先の日にしても、今日の押し増しは消えない', async ({ page }) => {
+    await seed(page, makeState({ sessions: [session(0, 5)] }));
+    await page.goto('/#/record');
+    await expect(total(page)).toHaveText('5');
+    await page.click('#stampCard');
+    await openParent(page);
+    for (const value of ['', ymd(-1)]) {
+      await page.fill('#recordDate', value);
+      await expect(page.locator('#recordDate')).toHaveValue(ymd());
+      await expect(total(page)).toHaveText('6');
+    }
+  });
+
   test('記録済みの過去日を選ぶと、すでにある回数と「たしざん」になることが出る（#398）', async ({ page }) => {
     await seed(page, makeState({ sessions: [session(2, 11)] }));
     await page.goto('/#/record');
     const note = page.locator('#recordDateNote');
-    await expect(page.locator('#recordDate')).toBeVisible({ timeout: 10000 });
+    await openParent(page);
     await expect(note).toBeHidden();
     await page.fill('#recordDate', ymd(2));
     await expect(note).toContainText('11かい');

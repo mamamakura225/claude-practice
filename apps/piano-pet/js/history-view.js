@@ -119,9 +119,9 @@ export function calendarCellsMarkup(weeks, month) {
     const title = `${month}/${cell.day}：${cell.count}かい${cell.isLesson ? '・レッスン' : ''}`;
     const lesson = cell.isLesson ? '<span class="cal-cell__lesson" aria-hidden="true">🎹</span>' : '';
     const inner = `<span class="cal-cell__day">${cell.day}</span>${lesson}`;
-    // 記録のある日は押すと その日の記録カードへ移る（#401）
-    return cell.count > 0
-      ? `<button type="button" class="${cls}" data-level="${cell.level}" data-date="${cell.date}" title="${title}" aria-label="${title}">${inner}</button>`
-      : `<span class="${cls}" data-level="${cell.level}" title="${title}">${inner}</span>`;
+    // 記録のある日は押すと その日の記録カードへ（#401）、無い日は その日付の記録画面へ。先の日は押せない
+    if (cell.isFuture) return `<span class="${cls}" data-level="${cell.level}" title="${title}">${inner}</span>`;
+    const label = cell.count > 0 ? title : `${title}・きろくする`;
+    return `<button type="button" class="${cls}" data-level="${cell.level}" data-date="${cell.date}" title="${title}" aria-label="${label}">${inner}</button>`;
   }).join('')).join('');
 }

@@ -3,7 +3,7 @@ import { escapeHtml, setText, downloadBlob } from './html.js';
 import { loadState, saveState, normalizeLessonDates } from './storage.js';
 import { state, setState, recomputed, onCommit } from './state.js';
 import {
-  initRecordScreen, buildSongColors, currentGoal, clearStampDraft, renderStampCard, resetRecordForm, startEditSession, hasUnsentInput,
+  initRecordScreen, buildSongColors, currentGoal, clearStampDraft, renderStampCard, resetRecordForm, startEditSession, startRecordOn, hasUnsentInput, syncParentPanel,
 } from './record-screen.js';
 import { queueCloudPush, holdCloudPush, flushCloud, takeUnsentMark, resyncAndSettle, startCloudSync } from './cloud-sync.js';
 import {
@@ -623,7 +623,7 @@ document.getElementById('historyList')?.addEventListener('click', (e) => {
   }
 });
 
-// カレンダーの日からその日の記録カードへ（#401）
+// カレンダーの日からその日の記録カードへ（#401）。記録の無い日は、その日付の記録画面へ
 async function jumpToRecord(date) {
   const order = state.sessions.map((x) => x.date).sort().reverse();
   historyShown = Math.max(historyShown, order.indexOf(date) + 1);
@@ -636,7 +636,9 @@ async function jumpToRecord(date) {
 }
 document.getElementById('calGrid')?.addEventListener('click', (e) => {
   const cell = e.target.closest('.cal-cell[data-date]');
-  if (cell) jumpToRecord(cell.dataset.date);
+  if (!cell) return;
+  if (state.sessions.some((s) => s.date === cell.dataset.date)) jumpToRecord(cell.dataset.date);
+  else startRecordOn(cell.dataset.date);
 });
 document.getElementById('songCollection')?.addEventListener('click', (e) => {
   if (!e.target.closest('[data-action="more-songs"]')) return;
@@ -996,6 +998,7 @@ function refreshOnNewDay() {
   showThisMonth();
   renderHome();
   if (router.current !== 'record' || !hasUnsentInput()) render(router.current);
+  else syncParentPanel();   // 書きかけは残し、前の日付で記録することを見せる
 }
 
 

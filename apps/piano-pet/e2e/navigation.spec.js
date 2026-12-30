@@ -42,7 +42,7 @@ test.describe('導線（#399）', () => {
     const hit = await page.evaluate(([x, y]) => document.elementFromPoint(x, y)?.closest('#stampCard') != null, [card.x + card.width / 2, card.y + card.height - 8]);
     expect(hit).toBe(true);
     for (let i = 0; i < 10; i += 1) await page.click('#stampCard');
-    await expect.poll(() => inFirstScreen(page, '#recordSubmitBtn')).toBe(true);   // 目標に届いたら見える位置まで動く
+    await expect.poll(() => inFirstScreen(page, '#recordSubmitBtn')).toBe(true);   // 下ナビの上の段に固定されている
   });
 
   test('はじめての記録で曲が1つも無いときは、曲を入れるよう案内する', async ({ page }) => {

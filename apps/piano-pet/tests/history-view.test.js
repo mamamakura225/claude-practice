@@ -48,10 +48,16 @@ describe('calendarCellsMarkup / weeklyChartSvg', () => {
     const html = calendarCellsMarkup([[null, { date: '2026-09-01', day: 1, count: 10, level: 3, isToday: true, isFuture: false }, { date: '2026-09-02', day: 2, count: 0, level: 0, isToday: false, isFuture: true }]], 9);
     expect(html).toContain('cal-cell--pad');
     expect(html).toContain('class="cal-cell cal-cell--today" data-level="3" data-date="2026-09-01" title="9/1：10かい"');
-    // 記録のある日だけ押せる（#401）
+    // 今日以前は押せる（#401・記録の無い日は記録画面へ #461）、先の日は押せない
     expect(html).toContain('<button type="button" class="cal-cell cal-cell--today"');
     expect(html).toContain('<span class="cal-cell cal-cell--future"');
     expect(html).toContain('cal-cell--future');
+  });
+
+  it('記録の無い今日以前の日もボタンで、読み上げ名で記録できると分かる（#461）', () => {
+    const html = calendarCellsMarkup([[{ date: '2026-09-01', day: 1, count: 0, level: 0 }]], 9);
+    expect(html).toContain('data-date="2026-09-01"');
+    expect(html).toContain('aria-label="9/1：0かい・きろくする"');
   });
 
   it('棒が1本も無いときは空のグラフでなく案内を出す（#432）', () => {

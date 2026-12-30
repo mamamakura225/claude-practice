@@ -87,7 +87,16 @@ export const backupOf = (state, extra = {}) => ({
   app: 'piano-pet', schemaVersion: 2, exportedAt: '2026-10-01T00:00:00.000Z', ...extra, state,
 });
 
+/** 記録画面の「おうちのひと」（日付・まとめて・新しい曲）をひらく。すでにひらいていれば何もしない。 */
+export async function openParent(page) {
+  await expect(page.locator('#view-record')).toBeVisible();
+  const panel = page.locator('#recordParent');
+  if (!(await panel.evaluate((d) => d.open))) await panel.locator('summary').click();
+  await expect(panel).toHaveJSProperty('open', true);
+}
+
 export async function addSong(page, name) {
+  await openParent(page);
   await page.fill('#newSongInput', name);
   await page.click('#addSongBtn');
 }
