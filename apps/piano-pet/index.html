@@ -16,8 +16,8 @@
       if (t === 'dark' || t === 'light') document.documentElement.dataset.theme = t;
     } catch (e) {}
   </script>
-  <link rel="stylesheet" href="css/style.css?v=70998b37">
-  <link rel="stylesheet" href="css/cat.css?v=70998b37">
+  <link rel="stylesheet" href="css/style.css?v=4e4769ed">
+  <link rel="stylesheet" href="css/cat.css?v=4e4769ed">
   <link href="https://fonts.googleapis.com/css2?family=Mochiy+Pop+One&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
 </head>
 <body>
@@ -32,7 +32,8 @@
           <span class="child-avatar__face" aria-hidden="true">🐥</span>
           <span class="child-avatar__name"></span>
         </button>
-        <h1 class="app-title">ピアノペット</h1>
+        <h1 class="app-title sr-only">ピアノペット</h1>
+        <span class="header-coin"><span class="sr-only">コイン </span><span aria-hidden="true">🪙</span><span id="statCoins">0</span><span class="sr-only">まい</span></span>
         <button class="btn-sound" id="soundToggle" type="button" aria-pressed="true" aria-label="サウンドの オン・オフ">🔊</button>
         <button class="btn-settings" id="settingsToggle" type="button" aria-label="せってい（おうちのひとへ）">⚙️</button>
       </header>
@@ -42,11 +43,12 @@
           <!-- 記録演出の短尺動画（#227）。#catStage は renderHome で innerHTML ごと差し替わるため
                外に置く。中身の <video> は再生時に cat-video.js が作る（起動時に読み込ませない）。 -->
           <div id="catVideo" class="cat-video" aria-hidden="true" hidden></div>
+          <p id="welcomeMsg" class="welcome-msg" hidden>まってたよ！ 1かい きかせて</p>
         </div>
-        <p id="petName" class="pet-name">きーちゃん</p>
+        <button type="button" id="petName" class="pet-name" aria-haspopup="dialog">きーちゃん</button>
         <div class="cat-actions">
-          <button class="btn-dressup" id="dressupToggle" type="button" aria-pressed="false">👗 きせかえ</button>
-          <button class="btn-photo" id="photoBtn" type="button" aria-label="ねこの しゃしんを ほぞん・きょうゆう">📷 しゃしん</button>
+          <button class="btn-dressup" id="dressupToggle" type="button" aria-pressed="false" aria-label="きせかえ">👗</button>
+          <button class="btn-photo" id="photoBtn" type="button" aria-label="ねこの しゃしんを ほぞん・きょうゆう">📷</button>
         </div>
         <!-- まえ／うしろ（#270）はきせかえ中の主操作なので、スタイル選択（#66・使用頻度が低い）より
              上に置く。Pixel 5 相当なら猫と同時に画面へ収まる（小型端末ではスクロールが要る）。 -->
@@ -59,60 +61,19 @@
               <span class="goal-label">きょうの もくひょう</span>
               <span class="goal-count"><span id="statGoalCount">0</span> / <span id="statGoalTarget">10</span> かい</span>
             </div>
-            <div class="goalbar" id="statGoalbar" role="progressbar"
-                 aria-label="きょうの もくひょう" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0">
-              <div class="goalbar-fill" id="statGoalFill"></div>
-            </div>
+            <div class="goal-paws" id="statGoalbar" role="progressbar"
+                 aria-label="きょうの もくひょう" aria-valuemin="0" aria-valuemax="10" aria-valuenow="0"></div>
             <p class="goal-msg" id="statGoalMsg">あと 10 かい！</p>
             <p class="lesson-today" id="statLessonToday" hidden>🎹 きょうは レッスンび！</p>
-            <button class="stamp-home" id="stampHomeLink" type="button" hidden></button>
           </div>
 
-          <div class="level-block">
-            <div class="level-line">
-              <span class="level-badge">レベル <span id="statLevel">1</span></span>
-              <span class="level-next" id="statToNext">あと 20 かい で レベルアップ</span>
-            </div>
-            <div class="xpbar" id="statXpbar" role="progressbar"
-                 aria-label="けいけんち" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div class="xpbar-fill" id="statXpFill"></div>
-            </div>
-          </div>
+          <p class="days-together" id="statDays"></p>
 
-          <div class="bond-block">
-            <div class="bond-line">
-              <span class="bond-badge">💖 なかよしレベル <span id="statBondLevel">1</span></span>
-              <span class="bond-name" id="statBondName">ともだち</span>
-            </div>
-            <div class="bondbar" id="statBondbar" role="progressbar"
-                 aria-label="なかよしレベル" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
-              <div class="bondbar-fill" id="statBondFill"></div>
-            </div>
-            <p class="bond-next" id="statBondNext">つぎの レベルまで あと 5</p>
-          </div>
-
-          <div class="stat-cards">
-            <div class="stat-card stat-card--coin">
-              <span class="stat-icon" aria-hidden="true">🪙</span>
-              <span class="stat-value" id="statCoins">0</span>
-              <span class="stat-label">コイン</span>
-            </div>
-            <div class="stat-card stat-card--streak">
-              <span class="stat-icon" aria-hidden="true">🔥</span>
-              <span class="stat-value" id="statStreak">0</span>
-              <span class="stat-label">れんぞく</span>
-            </div>
-            <div class="stat-card stat-card--freeze">
-              <span class="stat-icon" aria-hidden="true">🎫</span>
-              <span class="stat-value" id="statFreezes">0</span>
-              <span class="stat-label">おやすみけん</span>
-            </div>
-            <div class="stat-card stat-card--affinity">
-              <span class="stat-icon" aria-hidden="true">💖</span>
-              <span class="stat-value" id="statAffinity">0</span>
-              <span class="stat-label">なかよし</span>
-            </div>
-          </div>
+          <!-- 中身は home-view.js（遅延読込）。読むまでも場所を取って、後からずれないようにする -->
+          <button type="button" class="next-treat next-treat--empty" id="nextTreat">
+            <span class="next-treat__label" id="nextTreatLabel"></span>
+            <span class="next-treat__text" id="nextTreatText"></span>
+          </button>
         </div>
 
         <button class="btn-record" id="goRecordBtn" type="button">れんしゅうを きろくする</button>
@@ -198,13 +159,18 @@
         <div class="streak-cards">
           <div class="stat-card stat-card--streak">
             <span class="stat-icon" aria-hidden="true">🔥</span>
-            <span class="stat-value" id="historyStreakCurrent">0</span>
+            <span class="stat-value" id="statStreak">0</span>
             <span class="stat-label">いまの れんぞく</span>
           </div>
           <div class="stat-card stat-card--best">
             <span class="stat-icon" aria-hidden="true">🏆</span>
             <span class="stat-value" id="historyStreakBest">0</span>
             <span class="stat-label">さいこう きろく</span>
+          </div>
+          <div class="stat-card stat-card--freeze">
+            <span class="stat-icon" aria-hidden="true">🎫</span>
+            <span class="stat-value" id="statFreezes">0</span>
+            <span class="stat-label">おやすみけん</span>
           </div>
         </div>
 
@@ -384,6 +350,14 @@
       </div>
     </div>
 
+    <!-- ===== ひさしぶりに ひいた日の おかえり ===== -->
+    <div id="welcomePopup" class="coin-popup" role="status" aria-live="polite" hidden>
+      <div class="coin-popup__card">
+        <span class="coin-popup__icon" aria-hidden="true">🐱</span>
+        <span class="badge-popup__name">おかえり！ <br>また きけて うれしいな</span>
+      </div>
+    </div>
+
     <!-- ===== バッジ獲得のポップアップ ===== -->
     <div id="badgePopup" class="coin-popup" role="status" aria-live="polite" hidden>
       <div class="coin-popup__card">
@@ -408,6 +382,12 @@
           <button type="button" class="settings-btn" data-action="close-avatar">できた</button>
         </div>
       </div>
+    </div>
+
+    <!-- ねこの名前を押すと出る レベル・なかよし。中身は home-view.js が描く -->
+    <div id="petOverlay" class="settings-overlay" role="dialog" aria-modal="true" aria-labelledby="petTitle" hidden>
+      <div class="settings-overlay__backdrop" data-action="close-pet"></div>
+      <div class="settings-panel" id="petPanel"></div>
     </div>
 
     <!-- ショップの「かう」の確認（#421）。買ったあとの のこりコインを見せてから決める -->
@@ -564,6 +544,6 @@
 
   </div>
 
-  <script type="module" src="js/app.js?v=70998b37"></script>
+  <script type="module" src="js/app.js?v=4e4769ed"></script>
 </body>
 </html>

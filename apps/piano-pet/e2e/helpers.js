@@ -111,6 +111,14 @@ export async function record(page, n, { song = 'きらきらぼし' } = {}) {
   await expect(page.locator('#view-home')).toBeVisible();
 }
 
+/** 連続・おやすみけんは きろく画面。開いて確かめ、ホームへ戻る。 */
+export async function expectStreak(page, streak, freezes) {
+  await page.click('.nav-btn[data-nav="history"]');
+  if (streak !== undefined) await expect(page.locator('#statStreak')).toHaveText(String(streak));
+  if (freezes !== undefined) await expect(page.locator('#statFreezes')).toHaveText(String(freezes));
+  await page.click('.nav-btn[data-nav="home"]');
+}
+
 /** 記録後のコインのポップアップ（全画面で操作を受ける）をタップで閉じる。遅い環境で先に閉じていたらそのまま進む。 */
 export async function skipCoinPopup(page) {
   const popup = page.locator('#coinPopup');

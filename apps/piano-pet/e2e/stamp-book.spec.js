@@ -9,7 +9,8 @@ test.describe('ねこスタンプちょう（#409）', () => {
     await page.goto('/#/stamp');
     await expect(page.locator('#stampBook')).toContainText('まだ カードが ないよ');
     await page.click('.nav-btn[data-nav="home"]');
-    await expect(page.locator('#stampHomeLink')).toBeHidden();
+    await expect(page.locator('#nextTreat')).toHaveAttribute('data-go', 'badges');   // 読込が済んでから
+    await expect(page.locator('#nextTreat')).not.toContainText('スタンプ');   // カードが無ければ出さない
 
     await openSettings(page);
     await page.click('#stampSaveBtn');   // ごほうびが空なら作らない
@@ -22,12 +23,13 @@ test.describe('ねこスタンプちょう（#409）', () => {
     await closeSettings(page);
 
     // 今日10回ひいている＝今日から1こ（押すまでは 0/7）
-    await expect(page.locator('#stampHomeLink')).toHaveText('🐾 スタンプを おしてね！（0/7）');
-    await page.click('#stampHomeLink');
+    await expect(page.locator('#nextTreatText')).toHaveText('🐾 スタンプを おしてね！（0/7）');
+    await page.click('#nextTreat');
     await page.locator('.sb-press').click();
     await expect(page.locator('.sb-cell--done')).toHaveCount(1);
+    await expect(page.locator('.sb-count')).toHaveText('1 / 7 こ');
     await page.click('.nav-btn[data-nav="home"]');
-    await expect(page.locator('#stampHomeLink')).toHaveText('🐾 スタンプ 1/7 ・ 🍦 アイス');
+    await expect(page.locator('#nextTreat')).toHaveAttribute('data-go', 'badges');   // 押したあとは バッジの番
     const st = await readLocal(page);
     expect(st.pet.stampBook.card).toMatchObject({ reward: 'アイス', emoji: '🍦', size: 7, startDate: ymd(0) });
   });

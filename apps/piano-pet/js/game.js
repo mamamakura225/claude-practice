@@ -85,6 +85,21 @@ export function crossedDailyGoal(prevSessions, nextSessions, date, goal) {
       && dailyProgress(nextSessions, date, goal).achieved;
 }
 
+// 目標の 🐾 の粒。15 を超える目標は10粒に割る（floor なので、満たすまで最後の1粒は埋まらない）
+export function goalPaws(count, target) {
+  const n = target > 15 ? 10 : target;
+  return { n, filled: Math.min(n, Math.floor((count * n) / target)) };
+}
+
+// 間に3日以上の空白（バッジ okaeri と ホームの おかえり で同じ境界）
+const isLongGap = (from, to) => dayDiff(from, to) - 1 >= 3;
+
+// 最後の記録から3日以上あいているか（記録なし・先の日付の記録があるときは false）
+export function isAway(sessions, today) {
+  const last = sessions.map((s) => s.date).filter(isDate).sort().at(-1);
+  return !!last && isLongGap(last, today);
+}
+
 // ----- ストリーク -----
 
 // 同時に持てるお休み券の上限
@@ -219,7 +234,7 @@ export function badgeProgress(state) {
 
   // 日付の間隔を見るバッジは、実在する日付だけを使う
   const dates = [...new Set(sessions.map((r) => r.date))].filter(isDate).sort();
-  const gaps = dates.filter((d, i) => i > 0 && dayDiff(dates[i - 1], d) - 1 >= 3).length;
+  const gaps = dates.filter((d, i) => i > 0 && isLongGap(dates[i - 1], d)).length;
   let weekBest = 0;
   for (let i = 0, from = 0; i < dates.length; i += 1) {
     while (dayDiff(dates[from], dates[i]) > 6) from += 1;

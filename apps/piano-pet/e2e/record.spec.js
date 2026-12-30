@@ -1,4 +1,4 @@
-import { test, expect, session, makeState, seed, fixRandom, gotoHome, addSong, record, skipCoinPopup, openParent } from './helpers.js';
+import { test, expect, session, makeState, seed, fixRandom, gotoHome, addSong, record, skipCoinPopup, openParent, expectStreak } from './helpers.js';
 
 // 練習記録 → ホーム・きろくへの反映。日付欄のふるまいは record-date.spec.js。
 test.describe('練習記録', () => {
@@ -9,9 +9,9 @@ test.describe('練習記録', () => {
     await expect(page.locator('#statCoins')).toHaveText('0');
     await record(page, 5);
     await expect(page.locator('#statCoins')).toHaveText('5');   // 1かい=1コイン、10未満なのでボーナス無し
-    await expect(page.locator('#statStreak')).toHaveText('1');
     await expect(page.locator('#coinPopupAmount')).toHaveText('+5');
     await skipCoinPopup(page);
+    await expectStreak(page, 1);
 
     await page.click('.nav-btn[data-nav="history"]');
     const item = page.locator('#songCollection .song-collection__item');
@@ -37,7 +37,7 @@ test.describe('練習記録', () => {
 
     await expect(page.locator('#view-home')).toBeVisible();
     await expect(page.locator('#statCoins')).toHaveText('15');   // 10かい + 目標達成ボーナス5
-    await expect(page.locator('#statStreak')).toHaveText('1');
+    await expectStreak(page, 1);
   });
 
   test('当日のスタンプはホームへ戻っても記録しても引き継がれ、同じ曲は1行に合算される（#164/#186）', async ({ page }) => {

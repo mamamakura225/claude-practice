@@ -3,7 +3,7 @@
 import { state, commitState, recomputed } from './state.js';
 import { escapeHtml, setText } from './html.js';
 import { activeStorageKey } from './storage.js';
-import { todayStr, applySession, crossedDailyGoal, clampDailyGoal, rollDailyBonus, hasUncreditedLesson } from './game.js';
+import { todayStr, applySession, crossedDailyGoal, isAway, clampDailyGoal, rollDailyBonus, hasUncreditedLesson } from './game.js';
 import {
   isValidSession, collectSongs, MAX_ROW_COUNT, songsToRows, stampsToSongs, songsToStamps, combineSongs, pastSongNames, songTotals,
 } from './record-form.js';
@@ -13,7 +13,7 @@ import { newlyEarned } from './badges.js';
 import { track } from './analytics.js';
 import { flushCloud } from './cloud-sync.js';
 import {
-  celebrateRecord, playRewardPopups, showCoinPopup, showBadgePopup, showBonusPopup, showFreezePopup,
+  celebrateRecord, playRewardPopups, showWelcomePopup, showCoinPopup, showBadgePopup, showBonusPopup, showFreezePopup,
 } from './popups.js';
 
 // app.js から受け取るもの（initRecordScreen）
@@ -506,6 +506,8 @@ function finishRecord(newState, totalCount, {
   const leveled = newState.pet.level > prev.pet.level;
   const goalReached = crossedDailyGoal(prev.sessions, newState.sessions, todayStr(), goal);
   const streakAdvanced = newState.streak.current !== prev.streak.current;
+  // 3日以上あけて戻った日の最初の記録（今日のぶん）。過去日の後追い・2回目以降は false
+  const returned = isAway(prev.sessions, todayStr()) && newState.sessions.some((s) => s.date === todayStr());
   // 何も増えていない（同じ内容の再送信・回数を減らした修正）ときは、お祝いの演出を出さない（#396）
   const ready = (increased || leveled || gainedBadges.length || goalReached || streakAdvanced)
     ? celebrateRecord({
@@ -514,12 +516,14 @@ function finishRecord(newState, totalCount, {
       streakCurrent: newState.streak.current,
       streakAdvanced,
       goalReached,
+      returned,
       isHome: () => router.current === 'home',
     })
     : Promise.resolve();
   playSound('record', state);   // 記録完了（レベルアップ音はコインのポップアップと一緒に鳴る）
   // コイン→おまけ→お休み券→バッジの順（#400）
   ready.then(() => playRewardPopups([
+    returned && showWelcomePopup,
     () => showCoinPopup({ coins, leveled, newLevel: newState.pet.level, fixed: !increased && !leveled }),
     bonus > 0 && (() => showBonusPopup(bonus)),
     frozeDays > 0 && showFreezePopup,

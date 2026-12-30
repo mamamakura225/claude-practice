@@ -1,4 +1,4 @@
-import { test, expect, fixRandom, gotoHome } from './helpers.js';
+import { test, expect, fixRandom, gotoHome, expectStreak } from './helpers.js';
 
 // ホームで猫をなでる/タップする（#79）・猫スタイル（#66）
 test.describe('猫とのインタラクション', () => {
@@ -9,7 +9,7 @@ test.describe('猫とのインタラクション', () => {
     await expect(page.locator('#catStage .cat')).toHaveClass(/cat--(happy|wiggle)/);
     await expect(page.locator('#view-home')).toBeVisible();
     await expect(page.locator('#statCoins')).toHaveText('0');
-    await expect(page.locator('#statStreak')).toHaveText('0');
+    await expectStreak(page, 0);
   });
 
   // 威嚇の抽選は再生と分離してある＝音を切っていても同じに出る（#187）
