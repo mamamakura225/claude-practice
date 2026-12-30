@@ -2,7 +2,7 @@
 import { state } from './state.js';
 import { escapeHtml, setText } from './html.js';
 import { SHOP_ITEMS, SHOP_CATEGORIES, itemsInCategory, itemById, isOwned, isEquipped, isPlaced, isUnlocked, canBuy, wishOf } from './shop.js';
-import { FOODS, canFeed, affinity, affinityLevel, affinityRewards } from './feed.js';
+import { FOODS, canFeed, affinity, affinityLevel, affinityRewards, bondStars } from './feed.js';
 import { itemImageSrc, itemLayer } from './cat-image.js';
 
 // 実物の絵。読めないときだけ絵文字を出す
@@ -99,7 +99,8 @@ function shopCategoryMarkup(c, shopCategory) {
 export function renderShop(shopCategory, focusId) {
   setText('shopCoins', state.pet.coins);
   setText('feedAffinity', affinity(state));
-  setText('feedBondName', affinityLevel(affinity(state)).name);
+  const star = bondStars(affinity(state));
+  setText('feedBondName', affinityLevel(affinity(state)).name + (star ? ` ⭐×${star.stars}` : ''));
   const feedEl = document.getElementById('feedList');
   if (feedEl) feedEl.innerHTML = FOODS.map(feedCardMarkup).join('');
   const rewardsEl = document.getElementById('bondRewards');

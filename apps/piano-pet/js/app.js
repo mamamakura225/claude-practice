@@ -13,7 +13,7 @@ import { catMarkup, moodForState, playReaction, playCelebrate, playHiss, preload
 import { songTotals, normalizePraise, normalizeTempo } from './record-form.js';
 import { CHILD_AVATARS, normalizeChildAvatar, avatarEmoji, normalizeChildName } from './child-profile.js';
 import { buyItem, itemById, toggleEquip, togglePlace, toggleWish, spentTotal } from './shop.js';
-import { foodById, feedCat, affinity, affinityLevel, bondCelebrateChance } from './feed.js';
+import { foodById, feedCat, affinity, affinityLevel, bondCelebrateChance, bondStars } from './feed.js';
 import {
   isSoundOn, toggleSound, playSound, rollCatVoice, playCatVoice, unlockAudio, suspendAudio, resumeAudio,
 } from './sound.js';
@@ -665,13 +665,14 @@ document.getElementById('feedList')?.addEventListener('click', (e) => {
   // （なかよしMAXの瞬間を次の記録まで待たせない）。
   const badges = checkBadges(next);
   const gainedBadges = newlyEarned(state.badges, badges);
+  const newStar = bondStars(affinity(next))?.stars > (bondStars(affinity(state))?.stars ?? 0);
   commitState({ ...next, badges });  // 保存 + ホーム再描画（なかよし反映）
   renderShop();                      // ショップのコイン・なかよし・ボタン更新
   playSound('record', state);        // もぐもぐ（やわらかいチャイム）
   // バッジ告知はえさやりポップアップ（クリップ再生中はその終わり）を閉じきってから出す。連打で
   // 前回のポップアップが張り替えられても取りこぼさないよう、告知はキューに積んで最後に閉じた側が吐く。
   feedBadgeQueue.push(...gainedBadges);
-  showFeedPopup(foodById(id), flushFeedBadges);
+  showFeedPopup(foodById(id), flushFeedBadges, newStar);
   // MAX到達（#309後追い）はホームへ戻った瞬間に playCelebrate（features.md 設計判断）。
   if (gainedBadges.some((b) => b.id === 'affinity_max')) pendingFeedCelebrate = true;
 });
