@@ -366,7 +366,7 @@ function renderBadgeDot() {
 // 画面とロジックは使うときだけ読む（#284）
 let stampMod = null;
 const loadStamp = async () => (stampMod ??= await import('./stamp-view.js'));
-// 戻り値＝この変更で増えたバッジ（stamp_10 / card_1）。告知は呼び出し側が演出に合わせて出す
+// 戻り値＝この変更で増えたバッジ（stamp_10 / stamp_30 / card_1 / card_3）。告知は呼び出し側が演出に合わせて出す
 function setStampBook(stampBook) {
   const next = { ...state, pet: { ...state.pet, stampBook } };
   const badges = checkBadges(next);

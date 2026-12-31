@@ -288,7 +288,7 @@ test.describe('動画とごほうびの順番（#400）', () => {
     await seed(page, makeState({
       pet: { xp: 8, coins: 8 },
       streak: { current: 1, best: 1, lastPracticeDate: ymd(1) },
-      badges: ['first_practice', 'practice_again', 'week_3'],   // 今日の記録で「7にちで 3にち」が付くと節目になる
+      badges: ['first_practice', 'practice_again', 'week_3', 'song_days_3'],   // 今日の記録で「7にちで 3にち」「同じ曲 3にち」が付くと節目になる
       sessions: [session(3, 4), session(1, 4)],
     }));
     await fixRandom(page, 0);
@@ -339,7 +339,7 @@ test.describe('動画のあいだの操作と ごほうび', () => {
     await seed(page, makeState({
       pet: { xp: 8, coins: 8 },
       streak: { current: 1, best: 1, lastPracticeDate: ymd(1) },
-      badges: ['first_practice', 'practice_again', 'week_3'],
+      badges: ['first_practice', 'practice_again', 'week_3', 'song_days_3'],
       sessions: [session(3, 4), session(1, 4)],
     }));
     await fixRandom(page, 0);

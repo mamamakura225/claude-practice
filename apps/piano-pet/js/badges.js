@@ -6,16 +6,22 @@
 import { activeStorageKey } from './storage.js';
 
 // best: 1日や1回の連続の最高記録で決まる（足し算でないので「あと N」を出さない）。値は説明の言い回し
-// added: 50種に増やしたぶん（見た印の無い端末では、これだけを新着にする）
+// added: 50種・60種に増やしたぶん（見た印の無い端末では、これだけを新着にする）
 // 表示順は易しい順（達成しやすいもの→難しいもの）
 export const BADGES = [
   { id: 'first_practice', name: 'はじめての れんしゅう', desc: 'はじめて きろくした', icon: '🌱', shelf: 'つづけた', unit: 'かい' },
   { id: 'practice_again', name: 'また れんしゅうしたね', desc: '2にち きろくした', icon: '🐾', shelf: 'つづけた', unit: 'にち' },
+  { id: 'goal_hit_1', name: 'はじめての 10かい', desc: '1にちで 10かい ひいた', icon: '✨', shelf: 'かいすう', unit: 'にち', added: true },
   { id: 'okaeri', name: 'おかえり！', desc: '3にち いじょう あけて きろくした', icon: '🏠', shelf: 'おかえり', unit: 'かい', added: true },
   { id: 'week_3', name: '7にちで 3にち', desc: '7にちの あいだに 3にち きろくした', icon: '📅', shelf: 'つづけた', unit: 'にち', added: true, best: 'おおくて' },
+  { id: 'songs_3', name: '3つの きょく', desc: '3きょく れんしゅうした', icon: '🥁', shelf: 'きょく', unit: 'きょく', added: true },
   { id: 'streak_3', name: 'れんぞく 3にち', desc: '3にち つづけて れんしゅう', icon: '🔥', shelf: 'つづけた', unit: 'にち', best: 'ながくて' },
+  { id: 'challenge_50', name: '50かい チャレンジ', desc: 'ぜんぶで 50かい ひいた', icon: '🍭', shelf: 'かいすう', unit: 'かい', added: true },
+  { id: 'song_days_3', name: 'また あえた きょく', desc: 'おなじ きょくを 3にち ひいた', icon: '💌', shelf: 'きょく', unit: 'にち', added: true },
   { id: 'song_day_10', name: 'くりかえし めいじん', desc: 'おなじ きょくを 1にちで 10かい ひいた', icon: '🔁', shelf: 'きょく', unit: 'かい', best: 'おおくて' },
   { id: 'day_songs_3', name: 'ちいさな おんがくかい', desc: '1にちで 3きょく ひいた', icon: '🎤', shelf: 'きょく', unit: 'きょく', added: true, best: 'おおくて' },
+  { id: 'days_5', name: 'きろく 5にち', desc: '5にち きろくした', icon: '🌼', shelf: 'つづけた', unit: 'にち', added: true },
+  { id: 'week_5', name: '7にちで 5にち', desc: '7にちの あいだに 5にち きろくした', icon: '🐝', shelf: 'つづけた', unit: 'にち', added: true, best: 'おおくて' },
   { id: 'streak_5', name: 'れんぞく 5にち', desc: '5にち つづけて れんしゅう', icon: '✋', shelf: 'つづけた', unit: 'にち', best: 'ながくて' },
   { id: 'day_20', name: 'いっぱい ひけたね', desc: '1にちで 20かい ひいた', icon: '🍓', shelf: 'かいすう', unit: 'かい', best: 'おおくて' },
   { id: 'songs_5', name: 'いろいろな きょく', desc: '5きょく れんしゅうした', icon: '🎵', shelf: 'きょく', unit: 'きょく' },
@@ -28,6 +34,8 @@ export const BADGES = [
   { id: 'card_1', name: 'ごほうび 1まいめ', desc: 'ごほうびカードを 1まい おえた', icon: '🎁', shelf: 'ねこ', unit: 'こ', added: true },
   { id: 'days_10', name: 'きろく 10にち', desc: '10にち きろくした', icon: '🌷', shelf: 'つづけた', unit: 'にち' },
   { id: 'challenge_100', name: '100かい チャレンジ', desc: 'ぜんぶで 100かい ひいた', icon: '💯', shelf: 'かいすう', unit: 'かい' },
+  { id: 'goal_hit_10', name: 'もくひょう 10にち', desc: '1にち10かい いじょうの ひが 10にち', icon: '🔔', shelf: 'かいすう', unit: 'にち', added: true },
+  { id: 'challenge_200', name: '200かい チャレンジ', desc: 'ぜんぶで 200かい ひいた', icon: '🍩', shelf: 'かいすう', unit: 'かい', added: true },
   { id: 'streak_14', name: 'れんぞく 14にち', desc: '14にち つづけて れんしゅう', icon: '🌈', shelf: 'つづけた', unit: 'にち', best: 'ながくて' },
   { id: 'days_20', name: 'きろく 20にち', desc: '20にち きろくした', icon: '🍀', shelf: 'つづけた', unit: 'にち' },
   { id: 'songs_10', name: 'きょく 10きょく', desc: '10きょく れんしゅうした', icon: '🎼', shelf: 'きょく', unit: 'きょく' },
@@ -40,6 +48,8 @@ export const BADGES = [
   { id: 'song_100', name: 'ひとつを 100かい', desc: '1つの きょくを 100かい ひいた', icon: '🔂', shelf: 'きょく', unit: 'かい', added: true },
   { id: 'goal_hit_20', name: 'もくひょう めいじん', desc: '1にち10かい いじょうの ひが 20にち', icon: '🏹', shelf: 'かいすう', unit: 'にち' },
   { id: 'month_30', name: '1かげつ がんばった', desc: '30にち きろくした', icon: '🏆', shelf: 'つづけた', unit: 'にち' },
+  { id: 'stamp_30', name: 'ぺたぺた 30こ', desc: 'ねこスタンプを 30こ おした', icon: '🐈', shelf: 'ねこ', unit: 'こ', added: true },
+  { id: 'card_3', name: 'ごほうび 3まいめ', desc: 'ごほうびカードを 3まい おえた', icon: '🎀', shelf: 'ねこ', unit: 'こ', added: true },
   { id: 'okaeri_5', name: 'なんどでも おかえり', desc: 'おかえりが 5かい', icon: '🤗', shelf: 'おかえり', unit: 'かい', added: true },
   { id: 'streak_30', name: 'れんぞく 30にち', desc: '30にち つづけて れんしゅう', icon: '👑', shelf: 'つづけた', unit: 'にち', best: 'ながくて' },
   { id: 'days_50', name: 'きろく 50にち', desc: '50にち きろくした', icon: '🗓️', shelf: 'つづけた', unit: 'にち' },

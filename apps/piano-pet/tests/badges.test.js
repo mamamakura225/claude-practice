@@ -93,6 +93,16 @@ const BOUNDARIES = {
   affinity_max: [stateWith({ pet: { affinity: 42 } }), stateWith({ pet: { affinity: 41 } })],
   stamp_10: [stampDates(10), stampDates(9)],
   card_1: [stateWith({ pet: { stampBook: { card: null, pressed: [], done: [{ dates: [] }] } } }), stateWith()],
+  days_5: [days(5), days(4)],
+  week_5: [of(range(5, (i) => rec(i))), of([rec(0), rec(1), rec(2), rec(3), rec(7)])],
+  challenge_50: [total(50), total(49)],
+  challenge_200: [total(200), total(199)],
+  goal_hit_1: [goalDays(1), total(9)],
+  goal_hit_10: [goalDays(10), goalDays(9)],
+  songs_3: [distinctSongs(3), distinctSongs(2)],
+  song_days_3: [sameSongDays(3), sameSongDays(2)],
+  stamp_30: [stampDates(30), stampDates(29)],
+  card_3: [3, 2].map((n) => stateWith({ pet: { stampBook: { card: null, pressed: [], done: range(n, () => ({ dates: [] })) } } })),
 };
 
 describe('badgeProgress と checkBadges の境界値', () => {
@@ -203,10 +213,10 @@ describe('カタログ', () => {
     expect(ids.sort()).toEqual(BADGES.map((b) => b.id).sort());
   });
 
-  it('50種あり、絵と棚と単位がそろっている', () => {
-    expect(BADGES).toHaveLength(50);
-    expect(new Set(BADGES.map((b) => b.icon)).size).toBe(50);
-    expect(BADGES.filter((b) => b.added)).toHaveLength(20);
+  it('60種あり、絵と棚と単位がそろっている', () => {
+    expect(BADGES).toHaveLength(60);
+    expect(new Set(BADGES.map((b) => b.icon)).size).toBe(60);
+    expect(BADGES.filter((b) => b.added)).toHaveLength(30);
     for (const b of BADGES) expect(['つづけた', 'かいすう', 'きょく', 'ねこ', 'おかえり'], b.id).toContain(b.shelf);
   });
 
