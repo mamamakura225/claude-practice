@@ -24,7 +24,7 @@ test.describe('バッジ画面（#462）', () => {
     await expect(locked.locator('.badge-card__name')).toHaveCSS('opacity', '1');
     await expect(tile(page, 'big_day')).toHaveCount(0);
     await expect(tile(page, 'streak_30')).toHaveCount(0);
-    await expect(page.locator('#badgesCount')).toContainText('/ 48 こ ゲット！');
+    await expect(page.locator('#badgesCount')).toContainText('/ 58 こ ゲット！');
 
     await locked.click();
     const detail = page.locator('.badge-detail');

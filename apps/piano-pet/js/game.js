@@ -331,6 +331,16 @@ export function badgeProgress(state) {
     concert_30: p(perDaySongs.filter((n) => n >= 3).length, 30),
     stamp_10: p(stamps, 10),
     card_1: p(book?.done?.length ?? 0, 1),
+    days_5: p(uniqueDays, 5),
+    week_5: p(weekBest, 5),
+    challenge_50: p(totalCount, 50),
+    challenge_200: p(totalCount, 200),
+    goal_hit_1: p(goalDays, 1),
+    goal_hit_10: p(goalDays, 10),
+    songs_3: p(songNames.size, 3),
+    song_days_3: p(bestSongDays, 3),
+    stamp_30: p(stamps, 30),
+    card_3: p(book?.done?.length ?? 0, 3),
   };
 }
 
