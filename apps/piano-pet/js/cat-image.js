@@ -126,6 +126,12 @@ const ITEM_BOX = {
   pearls:         { x: -32, y: -12, w: 64,  h: 81 },   // U字に垂れる真珠（前面の弧のみ）
   stars:          { x: -58, y: -34, w: 116, h: 82 },
   dragonWings:    { x: -60, y: -20, w: 120, h: 46 },
+  strawberryHat:  { x: -30, y: -48, w: 60, h: 61 },
+  bunnyEars:      { x: -28, y: -62, w: 56, h: 76 },
+  wizardHat:      { x: -42, y: -62, w: 84, h: 75 },
+  starGlasses:    { x: -44, y: -20, w: 88, h: 39 },
+  noteNecklace:   { x: -24, y: -2, w: 48, h: 77 },
+  guitar:         { x: 24, y: -50, w: 52, h: 103 },
 };
 
 // ----- 最小タッチ領域（#215） -----
@@ -178,6 +184,12 @@ const ITEM_ANCHOR_TYPE = {
   pearls: 'neck',
   stars: 'back',
   dragonWings: 'back',
+  strawberryHat: 'head',
+  bunnyEars: 'head',
+  wizardHat: 'head',
+  starGlasses: 'face',
+  noteNecklace: 'neck',
+  guitar: 'back',
 };
 
 // 描画の重なり順は「cape（back アンカー）が最下層 → アクセサリがその上」。前面・背面（#270）の
@@ -206,6 +218,10 @@ export const SCENE_BOX = {
   sofa:      { x: -36, y: -34, w: 72, h: 69, layer: 'back'  },
   tree:      { x: -24, y: -40, w: 48, h: 80, layer: 'back'  },
   lamp:      { x: -17, y: -50, w: 34, h: 100, layer: 'back' },
+  snowman:  { x: -24, y: -31, w: 48, h: 62, layer: 'front' },
+  moon:     { x: -24, y: -27, w: 48, h: 55, layer: 'back' },
+  rocket:   { x: -22, y: -37, w: 44, h: 75, layer: 'back' },
+  rainbow:  { x: -45, y: -27, w: 90, h: 54, layer: 'back' },
 };
 
 // 置物の既定配置（%・.cat 正方枠基準）。装着アンカーが無いため、dressup の掴み開始位置と
@@ -224,6 +240,10 @@ const SCENE_DEFAULT_PCT = {
   sofa:      { x_pct: 72, y_pct: 40 },
   tree:      { x_pct: 18, y_pct: 20 },
   lamp:      { x_pct: 9, y_pct: 48 },
+  rainbow:  { x_pct: 26, y_pct: 36 },
+  moon:     { x_pct: 70, y_pct: 14 },
+  rocket:   { x_pct: 32, y_pct: 19 },
+  snowman:  { x_pct: 73, y_pct: 63 },
 };
 
 export const SCENE_IDS = Object.keys(SCENE_BOX);
