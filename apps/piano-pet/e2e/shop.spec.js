@@ -460,7 +460,7 @@ test.describe('絵の枠', () => {
     return bad;
   });
 
-  test('おみせと 買う確認：全45品が枠からはみ出さない', async ({ page }) => {
+  test('おみせと 買う確認：全55品が枠からはみ出さない', async ({ page }) => {
     await openShop(page, { affinity: 50, coins: 9999 });
     const arts = page.locator('#shopList .item-art');
     await expect(arts).toHaveCount(SHOP_ITEMS.length);
@@ -473,7 +473,7 @@ test.describe('絵の枠', () => {
     }
   });
 
-  test('きせかえのタイル：全45品が枠からはみ出さない', async ({ page }) => {
+  test('きせかえのタイル：全55品が枠からはみ出さない', async ({ page }) => {
     await seed(page, makeState({ inventory: SHOP_ITEMS.map((it) => it.id) }));
     await gotoHome(page);
     await page.click('#dressupToggle');
